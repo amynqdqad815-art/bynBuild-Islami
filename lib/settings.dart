@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+import 'core.dart';
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  List<String> assets = [];
+  final player = AudioPlayer();
+  bool playing = false;
+  bool dl = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Notif.muezzins().then((l) {
+      if (mounted) setState(() => assets = l);
+    });
+  }
+
+  @override
+  void dispose() {
+    player.dispose();
+    super.dispose();
+  }
+
+  String _pretty(String asset) => asset.split('/').last.replaceAll(RegExp(r'\.[A-Za-z0-9]+$'), '').replaceAll('_', ' ');
+
+  Future<void> _preview() async {
+    try {
+      if (playing) {
+        await player.stop();
+        setState(() => playing = false);
+        return;
+      }
+      final cur = assets.where((a) => Notif.rawName(a) == app.muezzin).toList();
+      if (cur.isEmpty) return;
+      await player.setAsset(cur.first);
+      setState(() => playing = true);
+      await player.play();
+      if (mounted) setState(() => playing = false);
+    } catch (_) {
+      if (mounted) setState(() => playing = false);
+    }
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Widget _sec(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+        child: Text(t, style: const TextStyle(color: gold, fontSize: 16, fontWeight: FontWeight.bold)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final fr = app.lang == 'fr';
+    final raws = assets.map(Notif.rawName).toList();
+    final cur = raws.contains(app.muezzin) ? app.muezzin : '';
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text('⚙️ ${tr('settings')}')),
+        body: ListView(children: [
+          _sec(tr('sec_gen')),
+          ListTile(
+            title: Text(tr('lang')),
+            trailing: SegmentedButton<String>(
+              segments: const [ButtonSegment(value: 'ar', label: Text('العربية')), ButtonSegment(value: 'fr', label: Text('Français'))],
+              selected: {app.lang},
+              onSelectionChanged: (s) => app.set('lang', s.first, resched: true),
+            ),
+          ),
+          SwitchListTile(title: Text(tr('dark')), value: app.dark, onChanged: (v) => app.set('dark', v)),
+          _sec(tr('sec_loc')),
+          SwitchListTile(
+            title: Text(tr('use_gps')),
+            value: app.gps,
+            onChanged: (v) async {
+              await app.set('gps', v);
+              if (v) {
+                final e = await Svc.refreshLocation();
+                if (e != null) _snack(tr(e));
+              } else {
+                await app.setWilaya(app.wilaya);
+              }
+            },
+          ),
+          if (app.gps)
+            ListTile(
+              leading: const Icon(Icons.my_location, color: gold),
+              title: Text(tr('refresh')),
+              subtitle: Text(app.placeLabel.replaceAll('📍 ', '')),
+              onTap: () async {
+                final e = await Svc.refreshLocation();
+                _snack(e == null ? tr('loc_ok') : tr(e));
+              },
+            )
+          else
+            ListTile(
+              title: Text(tr('city')),
+              trailing: DropdownButton<int>(
+                value: app.wilaya,
+                items: [for (int i = 0; i < wilayas.length; i++) DropdownMenuItem(value: i, child: Text('${i + 1} - ${fr ? wilayas[i].fr : wilayas[i].ar}'))],
+                onChanged: (v) {
+                  if (v != null) app.setWilaya(v);
+                },
+              ),
+            ),
+          ListTile(
+            title: Text(tr('method')),
+            subtitle: DropdownButton<String>(
+              isExpanded: true,
+              value: methods.contains(app.method) ? app.method : 'algeria',
+              items: [for (final m in methods) DropdownMenuItem(value: m, child: Text(tr('m_$m')))],
+              onChanged: (v) {
+                if (v != null) app.set('method', v, resched: true);
+              },
+            ),
+          ),
+          ListTile(
+            title: Text(tr('madhab')),
+            trailing: SegmentedButton<bool>(
+              segments: [ButtonSegment(value: false, label: Text(fr ? '1x' : 'الجمهور')), ButtonSegment(value: true, label: Text(fr ? '2x' : 'الحنفي'))],
+              selected: {app.hanafi},
+              onSelectionChanged: (s) => app.set('hanafi', s.first, resched: true),
+            ),
+          ),
+          ListTile(
+            title: Text(tr('hadj')),
+            subtitle: Text(hijriStr(DateTime.now())),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: app.hAdj > -2 ? () => app.set('hadj', app.hAdj - 1, resched: true) : null),
+              Text('${app.hAdj}', style: const TextStyle(fontSize: 16)),
+              IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: app.hAdj < 2 ? () => app.set('hadj', app.hAdj + 1, resched: true) : null),
+            ]),
+          ),
+          _sec(tr('sec_adhan')),
+          if (assets.isEmpty)
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(tr('no_files'), style: const TextStyle(fontSize: 12)))
+          else
+            ListTile(
+              title: Text(tr('muezzin')),
+              subtitle: DropdownButton<String>(
+                isExpanded: true,
+                value: cur,
+                items: [
+                  DropdownMenuItem(value: '', child: Text(tr('def_snd'))),
+                  for (final a in assets) DropdownMenuItem(value: Notif.rawName(a), child: Text(_pretty(a))),
+                ],
+                onChanged: (v) {
+                  if (v != null) app.set('muezzin', v, resched: true);
+                },
+              ),
+              trailing: IconButton(
+                icon: Icon(playing ? Icons.stop_circle : Icons.play_circle, color: gold, size: 32),
+                tooltip: playing ? tr('stop') : tr('preview'),
+                onPressed: cur.isEmpty ? null : _preview,
+              ),
+            ),
+          ListTile(title: Text(tr('per'), style: const TextStyle(fontWeight: FontWeight.w600))),
+          for (final i in const [0, 2, 3, 4, 5])
+            SwitchListTile(dense: true, title: Text(tr(pk[i])), value: app.adhanOn(i), onChanged: (v) => app.set('adhan$i', v, resched: true)),
+          ListTile(
+            title: Text(tr('pre')),
+            trailing: DropdownButton<int>(
+              value: const [0, 5, 10, 15, 20, 30].contains(app.preMin) ? app.preMin : 10,
+              items: [for (final m in const [0, 5, 10, 15, 20, 30]) DropdownMenuItem(value: m, child: Text(m == 0 ? tr('off') : '$m ${tr('min')}'))],
+              onChanged: (v) {
+                if (v != null) app.set('pre', v, resched: true);
+              },
+            ),
+          ),
+          SwitchListTile(title: Text(tr('ev_n')), value: app.events, onChanged: (v) => app.set('events', v, resched: true)),
+          ListTile(
+            leading: const Icon(Icons.notifications_active, color: gold),
+            title: Text(tr('test')),
+            onTap: () async {
+              await Notif.ask();
+              await Notif.test();
+              _snack(tr('sent'));
+            },
+          ),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(tr('battery'), style: const TextStyle(fontSize: 12))),
+          _sec(tr('sec_quran')),
+          ListTile(
+            title: Text(tr('qsize')),
+            subtitle: Slider(value: app.qSize.clamp(18, 46).toDouble(), min: 18, max: 46, divisions: 14, label: '${app.qSize.round()}', onChanged: (v) => app.set('qsize', v)),
+          ),
+          ListTile(
+            title: Text(tr('reciter')),
+            trailing: DropdownButton<String>(
+              value: reciters.containsKey(app.reciter) ? app.reciter : 'ar.alafasy',
+              items: [for (final e in reciters.entries) DropdownMenuItem(value: e.key, child: Text(fr ? e.value[1] : e.value[0]))],
+              onChanged: (v) {
+                if (v != null) app.set('reciter', v);
+              },
+            ),
+          ),
+          ListTile(
+            leading: dl ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download, color: gold),
+            title: Text(tr('redl')),
+            onTap: dl
+                ? null
+                : () async {
+                    setState(() => dl = true);
+                    try {
+                      await Quran.download();
+                      _snack('✓');
+                    } catch (_) {
+                      _snack(tr('dl_fail'));
+                    }
+                    if (mounted) setState(() => dl = false);
+                  },
+          ),
+          const SizedBox(height: 30),
+        ]),
+      ),
+    );
+  }
+}

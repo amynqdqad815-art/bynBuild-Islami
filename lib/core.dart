@@ -1,0 +1,524 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:adhan/adhan.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'package:sqflite/sqflite.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+const gold = Color(0xFFD4AF37);
+const deepGreen = Color(0xFF0B3D2E);
+const pk = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const methods = [
+  'algeria', 'muslim_world_league', 'egyptian', 'karachi', 'umm_al_qura', 'north_america',
+  'dubai', 'qatar', 'kuwait', 'singapore', 'turkey', 'tehran', 'moon_sighting_committee'
+];
+const reciters = {
+  'ar.alafasy': ['مشاري العفاسي', 'Mishary Alafasy'],
+  'ar.abdurrahmaansudais': ['عبد الرحمن السديس', 'Abdurrahman As-Sudais'],
+  'ar.saoodshuraym': ['سعود الشريم', 'Saud Ash-Shuraim'],
+  'ar.mahermuaiqly': ['ماهر المعيقلي', 'Maher Al-Muaiqly'],
+  'ar.husary': ['محمود خليل الحصري', 'Mahmoud Al-Husary'],
+  'ar.minshawi': ['محمد صديق المنشاوي', 'Al-Minshawi'],
+  'ar.abdulbasitmurattal': ['عبد الباسط عبد الصمد', 'Abdulbasit Abdussamad'],
+};
+
+String two(int n) => n.toString().padLeft(2, '0');
+String hm(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
+String arNum(int n) => n.toString().split('').map((c) => String.fromCharCode(0x0660 + int.parse(c))).join();
+
+String norm(String s) {
+  final b = StringBuffer();
+  for (final r in s.runes) {
+    if ((r >= 0x064B && r <= 0x065F) || r == 0x0670 || (r >= 0x06D6 && r <= 0x06ED) || r == 0x0640) continue;
+    if (r == 0x0671 || r == 0x0623 || r == 0x0625 || r == 0x0622) {
+      b.writeCharCode(0x0627);
+    } else if (r == 0x0649) {
+      b.writeCharCode(0x064A);
+    } else if (r == 0x0629) {
+      b.writeCharCode(0x0647);
+    } else {
+      b.writeCharCode(r);
+    }
+  }
+  return b.toString();
+}
+
+// ================= i18n =================
+const _ar = {
+  'app': 'نور الإسلام – أذاني', 'home': 'الرئيسية', 'quran': 'القرآن', 'qibla': 'القبلة', 'adhkar': 'الأذكار',
+  'calendar': 'التقويم', 'settings': 'الإعدادات', 'next': 'الصلاة القادمة', 'left': 'المتبقي',
+  'fajr': 'الفجر', 'sunrise': 'الشروق', 'dhuhr': 'الظهر', 'asr': 'العصر', 'maghrib': 'المغرب', 'isha': 'العشاء',
+  'gps_off': 'خدمة الموقع متوقفة. فعّلها أو اختر ولايتك يدوياً', 'perm': 'تم رفض إذن الموقع. اختر ولايتك من الإعدادات',
+  'loc_fail': 'تعذّر تحديد الموقع، تم استخدام آخر موقع محفوظ', 'loc_ok': 'تم تحديث الموقع',
+  'gps_manual': 'التحديد التلقائي معطّل. اختر الولاية من الإعدادات',
+  'search': 'ابحث عن سورة أو آية', 'dl_title': 'تحميل المصحف الشريف',
+  'dl_desc': 'يتم تحميل نص القرآن الكريم كاملاً مرة واحدة فقط ثم يُحفظ على هاتفك ويعمل بدون إنترنت.',
+  'dl_btn': 'تحميل الآن', 'dl_wait': 'جارٍ التحميل...', 'dl_fail': 'فشل التحميل، تحقق من الإنترنت',
+  'cont': 'متابعة القراءة', 'ayat': 'آية', 'makki': 'مكية', 'madani': 'مدنية', 'reciter': 'القارئ',
+  'audio_fail': 'تعذّر تشغيل التلاوة، تحقق من الإنترنت', 'tap_listen': 'اضغط على الآية للاستماع إلى تلاوتها',
+  'qdir': 'اتجاه القبلة', 'dist': 'المسافة إلى الكعبة', 'no_compass': 'جهازك لا يحتوي على حسّاس البوصلة',
+  'calib': 'حرّك الهاتف على شكل 8 لمعايرة البوصلة', 'aligned': 'أنت في اتجاه القبلة', 'heading': 'اتجاه الهاتف',
+  'morning': 'الصباح', 'evening': 'المساء', 'after': 'بعد الصلاة', 'tasbih': 'المسبحة', 'reset': 'إعادة',
+  'lang': 'اللغة', 'dark': 'الوضع الليلي', 'use_gps': 'تحديد الموقع تلقائياً (GPS)', 'city': 'الولاية / المدينة',
+  'refresh': 'تحديث الموقع', 'method': 'طريقة حساب المواقيت', 'madhab': 'مذهب العصر',
+  'shafi': 'الجمهور (الظل مثله)', 'hanafi': 'الحنفي (الظل مثلاه)', 'hadj': 'تعديل التاريخ الهجري (أيام)',
+  'muezzin': 'صوت الأذان', 'def_snd': 'صوت الإشعار الافتراضي', 'preview': 'تجربة الصوت', 'stop': 'إيقاف',
+  'per': 'تفعيل الأذان لكل صلاة', 'pre': 'تنبيه قبل الصلاة', 'min': 'دقيقة', 'off': 'إيقاف',
+  'test': 'تجربة إشعار الأذان', 'ev_n': 'تنبيهات المناسبات (رمضان والعيدين)', 'qsize': 'حجم خط القرآن',
+  'redl': 'إعادة تحميل المصحف', 'sec_gen': 'عام', 'sec_loc': 'الموقع والمواقيت', 'sec_adhan': 'الأذان والإشعارات',
+  'sec_quran': 'القرآن',
+  'battery': 'لضمان وصول الأذان في وقته: اسمح للتطبيق بالإشعارات والمنبهات الدقيقة، وأوقف توفير البطارية للتطبيق من إعدادات الهاتف.',
+  'no_files': 'لا توجد ملفات أذان مضمّنة في هذا الإصدار، يُستخدم صوت الإشعار الافتراضي.',
+  'upcoming': 'المناسبات القادمة', 'days': 'يوم', 'tomorrow': 'غداً', 'today': 'اليوم',
+  'adhan_t': 'حان وقت صلاة {p}', 'adhan_b': '{c} — حيّ على الصلاة', 'pre_t': 'صلاة {p} بعد {m} دقيقة',
+  'pre_b': 'استعدّ للصلاة', 'ev_b': 'كل عام وأنتم بخير', 'ev_tom': 'غداً: {e}', 'hijri_ch': 'هـ',
+  'target': 'الهدف', 'free': 'مفتوح', 'total': 'المجموع', 'sent': 'تم إرسال إشعار تجريبي',
+  'count_tap': 'اضغط للتسبيح', 'done': 'تم ✓',
+  'm_algeria': 'الجزائر (وزارة الشؤون الدينية)', 'm_muslim_world_league': 'رابطة العالم الإسلامي',
+  'm_egyptian': 'الهيئة المصرية العامة للمساحة', 'm_karachi': 'جامعة العلوم الإسلامية بكراتشي',
+  'm_umm_al_qura': 'أم القرى (مكة المكرمة)', 'm_north_america': 'أمريكا الشمالية (ISNA)', 'm_dubai': 'دبي',
+  'm_qatar': 'قطر', 'm_kuwait': 'الكويت', 'm_singapore': 'سنغافورة', 'm_turkey': 'تركيا (ديانت)',
+  'm_tehran': 'طهران', 'm_moon_sighting_committee': 'لجنة رؤية الهلال',
+};
+const _fr = {
+  'app': 'Nour Al-Islam – Adhani', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
+  'calendar': 'Calendrier', 'settings': 'Paramètres', 'next': 'Prochaine prière', 'left': 'Temps restant',
+  'fajr': 'Fajr', 'sunrise': 'Lever du soleil', 'dhuhr': 'Dhouhr', 'asr': 'Asr', 'maghrib': 'Maghrib', 'isha': 'Icha',
+  'gps_off': 'La localisation est désactivée. Activez-la ou choisissez votre wilaya', 'perm': 'Permission refusée. Choisissez votre wilaya dans les paramètres',
+  'loc_fail': 'Position introuvable, dernière position utilisée', 'loc_ok': 'Position mise à jour',
+  'gps_manual': 'Localisation auto désactivée. Choisissez la wilaya dans les paramètres',
+  'search': 'Rechercher une sourate ou un verset', 'dl_title': 'Télécharger le Coran',
+  'dl_desc': 'Le texte complet du Coran est téléchargé une seule fois puis enregistré sur votre téléphone, il fonctionne sans internet.',
+  'dl_btn': 'Télécharger', 'dl_wait': 'Téléchargement...', 'dl_fail': 'Échec du téléchargement, vérifiez internet',
+  'cont': 'Reprendre la lecture', 'ayat': 'versets', 'makki': 'Mecquoise', 'madani': 'Médinoise', 'reciter': 'Récitateur',
+  'audio_fail': 'Lecture impossible, vérifiez internet', 'tap_listen': 'Touchez un verset pour écouter sa récitation',
+  'qdir': 'Direction de la Qibla', 'dist': 'Distance jusqu’à la Kaaba', 'no_compass': 'Votre appareil n’a pas de boussole',
+  'calib': 'Dessinez un 8 avec le téléphone pour calibrer', 'aligned': 'Vous faites face à la Qibla', 'heading': 'Cap du téléphone',
+  'morning': 'Matin', 'evening': 'Soir', 'after': 'Après la prière', 'tasbih': 'Chapelet', 'reset': 'Réinitialiser',
+  'lang': 'Langue', 'dark': 'Mode sombre', 'use_gps': 'Localisation automatique (GPS)', 'city': 'Wilaya / Ville',
+  'refresh': 'Actualiser la position', 'method': 'Méthode de calcul', 'madhab': 'École pour l’Asr',
+  'shafi': 'Majorité (ombre = 1x)', 'hanafi': 'Hanafite (ombre = 2x)', 'hadj': 'Ajuster la date hégirienne (jours)',
+  'muezzin': 'Voix de l’adhan', 'def_snd': 'Son de notification par défaut', 'preview': 'Écouter', 'stop': 'Arrêter',
+  'per': 'Adhan pour chaque prière', 'pre': 'Rappel avant la prière', 'min': 'min', 'off': 'Désactivé',
+  'test': 'Tester la notification de l’adhan', 'ev_n': 'Rappels des fêtes (Ramadan et Aïds)', 'qsize': 'Taille du texte coranique',
+  'redl': 'Retélécharger le Coran', 'sec_gen': 'Général', 'sec_loc': 'Position et horaires', 'sec_adhan': 'Adhan et notifications',
+  'sec_quran': 'Coran',
+  'battery': 'Pour que l’adhan sonne à l’heure : autorisez les notifications et les alarmes exactes, et désactivez l’économie de batterie pour l’application.',
+  'no_files': 'Aucun fichier d’adhan inclus dans cette version, le son de notification par défaut est utilisé.',
+  'upcoming': 'Prochaines occasions', 'days': 'j', 'tomorrow': 'Demain', 'today': 'Aujourd’hui',
+  'adhan_t': 'C’est l’heure de la prière : {p}', 'adhan_b': '{c} — Venez à la prière', 'pre_t': '{p} dans {m} min',
+  'pre_b': 'Préparez-vous pour la prière', 'ev_b': 'Que Dieu vous bénisse', 'ev_tom': 'Demain : {e}', 'hijri_ch': 'H',
+  'target': 'Objectif', 'free': 'Libre', 'total': 'Total', 'sent': 'Notification de test envoyée',
+  'count_tap': 'Touchez pour compter', 'done': 'Terminé ✓',
+  'm_algeria': 'Algérie (Ministère des Affaires religieuses)', 'm_muslim_world_league': 'Ligue islamique mondiale',
+  'm_egyptian': 'Autorité égyptienne', 'm_karachi': 'Université de Karachi', 'm_umm_al_qura': 'Umm al-Qura (La Mecque)',
+  'm_north_america': 'Amérique du Nord (ISNA)', 'm_dubai': 'Dubaï', 'm_qatar': 'Qatar', 'm_kuwait': 'Koweït',
+  'm_singapore': 'Singapour', 'm_turkey': 'Turquie (Diyanet)', 'm_tehran': 'Téhéran', 'm_moon_sighting_committee': 'Comité d’observation de la lune',
+};
+String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
+
+const wdAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+const wdFr = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const mAr = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const mFr = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const hmAr = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const hmFr = ['Muharram', 'Safar', 'Rabi’ al-awwal', 'Rabi’ ath-thani', 'Joumada al-oula', 'Joumada ath-thania', 'Rajab', 'Chaabane', 'Ramadan', 'Chawwal', 'Dhou al-qi’da', 'Dhou al-hijja'];
+
+String gregStr(DateTime d) => app.lang == 'fr'
+    ? '${wdFr[d.weekday - 1]} ${d.day} ${mFr[d.month - 1]} ${d.year}'
+    : '${wdAr[d.weekday - 1]} ${d.day} ${mAr[d.month - 1]} ${d.year}';
+
+/// تاريخ هجري حسابي (جدولي) مع إمكانية التعديل بالأيام. يرجع [سنة، شهر، يوم]
+List<int> hijriOf(DateTime g0) {
+  final g = DateTime(g0.year, g0.month, g0.day + app.hAdj);
+  final a = (14 - g.month) ~/ 12;
+  final yy = g.year + 4800 - a;
+  final mm = g.month + 12 * a - 3;
+  final jd = g.day + (153 * mm + 2) ~/ 5 + 365 * yy + yy ~/ 4 - yy ~/ 100 + yy ~/ 400 - 32045;
+  int l = jd - 1948440 + 10632;
+  final n = (l - 1) ~/ 10631;
+  l = l - 10631 * n + 354;
+  final j = ((10985 - l) ~/ 5316) * ((50 * l) ~/ 17719) + (l ~/ 5670) * ((43 * l) ~/ 15238);
+  l = l - ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) - (j ~/ 16) * ((15238 * j) ~/ 43) + 29;
+  final m = (24 * l) ~/ 709;
+  final d = l - (709 * m) ~/ 24;
+  final y = 30 * n + j - 30;
+  return [y, m, d];
+}
+
+String hijriStr(DateTime d) {
+  final h = hijriOf(d);
+  final names = app.lang == 'fr' ? hmFr : hmAr;
+  return '${h[2]} ${names[h[1] - 1]} ${h[0]} ${tr('hijri_ch')}';
+}
+
+class Ev {
+  final int m, d;
+  final String ar, fr;
+  const Ev(this.m, this.d, this.ar, this.fr);
+  String get name => app.lang == 'fr' ? fr : ar;
+}
+
+const evs = [
+  Ev(1, 1, 'رأس السنة الهجرية', 'Nouvel an hégirien'),
+  Ev(10, 1, 'يوم عاشوراء', 'Achoura'),
+  Ev(12, 3, 'المولد النبوي الشريف', 'Mawlid an-Nabawi'),
+  Ev(27, 7, 'الإسراء والمعراج', 'Al-Isra wal-Mi’raj'),
+  Ev(15, 8, 'ليلة النصف من شعبان', 'Nuit de la mi-Chaabane'),
+  Ev(1, 9, 'بداية شهر رمضان', 'Début du Ramadan'),
+  Ev(27, 9, 'ليلة القدر (27 رمضان)', 'Laylat al-Qadr (27 Ramadan)'),
+  Ev(1, 10, 'عيد الفطر', 'Aïd al-Fitr'),
+  Ev(9, 12, 'يوم عرفة', 'Jour de Arafat'),
+  Ev(10, 12, 'عيد الأضحى', 'Aïd al-Adha'),
+];
+
+class Place {
+  final String ar, fr;
+  final double lat, lng;
+  const Place(this.ar, this.fr, this.lat, this.lng);
+}
+
+const wilayas = <Place>[
+  Place('أدرار', 'Adrar', 27.87, -0.29), Place('الشلف', 'Chlef', 36.16, 1.33), Place('الأغواط', 'Laghouat', 33.80, 2.88),
+  Place('أم البواقي', 'Oum El Bouaghi', 35.88, 7.11), Place('باتنة', 'Batna', 35.56, 6.17), Place('بجاية', 'Béjaïa', 36.75, 5.06),
+  Place('بسكرة', 'Biskra', 34.85, 5.73), Place('بشار', 'Béchar', 31.62, -2.22), Place('البليدة', 'Blida', 36.47, 2.83),
+  Place('البويرة', 'Bouira', 36.37, 3.90), Place('تمنراست', 'Tamanrasset', 22.79, 5.52), Place('تبسة', 'Tébessa', 35.40, 8.12),
+  Place('تلمسان', 'Tlemcen', 34.88, -1.32), Place('تيارت', 'Tiaret', 35.37, 1.32), Place('تيزي وزو', 'Tizi Ouzou', 36.71, 4.05),
+  Place('الجزائر', 'Alger', 36.75, 3.06), Place('الجلفة', 'Djelfa', 34.67, 3.25), Place('جيجل', 'Jijel', 36.82, 5.77),
+  Place('سطيف', 'Sétif', 36.19, 5.41), Place('سعيدة', 'Saïda', 34.83, 0.15), Place('سكيكدة', 'Skikda', 36.88, 6.91),
+  Place('سيدي بلعباس', 'Sidi Bel Abbès', 35.19, -0.63), Place('عنابة', 'Annaba', 36.90, 7.77), Place('قالمة', 'Guelma', 36.46, 7.43),
+  Place('قسنطينة', 'Constantine', 36.37, 6.61), Place('المدية', 'Médéa', 36.26, 2.75), Place('مستغانم', 'Mostaganem', 35.93, 0.09),
+  Place('المسيلة', 'M’Sila', 35.70, 4.54), Place('معسكر', 'Mascara', 35.40, 0.14), Place('ورقلة', 'Ouargla', 31.95, 5.32),
+  Place('وهران', 'Oran', 35.70, -0.63), Place('البيض', 'El Bayadh', 33.68, 1.02), Place('إليزي', 'Illizi', 26.51, 8.48),
+  Place('برج بوعريريج', 'Bordj Bou Arréridj', 36.07, 4.76), Place('بومرداس', 'Boumerdès', 36.76, 3.48), Place('الطارف', 'El Tarf', 36.77, 8.31),
+  Place('تندوف', 'Tindouf', 27.67, -8.15), Place('تيسمسيلت', 'Tissemsilt', 35.61, 1.81), Place('الوادي', 'El Oued', 33.37, 6.86),
+  Place('خنشلة', 'Khenchela', 35.43, 7.14), Place('سوق أهراس', 'Souk Ahras', 36.29, 7.95), Place('تيبازة', 'Tipaza', 36.59, 2.45),
+  Place('ميلة', 'Mila', 36.45, 6.26), Place('عين الدفلى', 'Aïn Defla', 36.26, 2.22), Place('النعامة', 'Naâma', 33.27, -0.31),
+  Place('عين تموشنت', 'Aïn Témouchent', 35.30, -1.14), Place('غرداية', 'Ghardaïa', 32.49, 3.67), Place('غليزان', 'Relizane', 35.74, 0.56),
+  Place('تيميمون', 'Timimoun', 29.26, 0.23), Place('برج باجي مختار', 'Bordj Badji Mokhtar', 21.33, 0.95), Place('أولاد جلال', 'Ouled Djellal', 34.43, 5.07),
+  Place('بني عباس', 'Béni Abbès', 30.13, -2.17), Place('عين صالح', 'In Salah', 27.20, 2.48), Place('عين قزام', 'In Guezzam', 19.57, 5.77),
+  Place('تقرت', 'Touggourt', 33.10, 6.07), Place('جانت', 'Djanet', 24.55, 9.48), Place('المغير', 'El M’Ghair', 33.95, 5.92),
+  Place('المنيعة', 'El Meniaa', 30.58, 2.88),
+];
+
+// ================= DB =================
+class DB {
+  static late Database db;
+  static final Map<String, String> kv = {};
+  static Future<void> init() async {
+    db = await openDatabase('${await getDatabasesPath()}/nur.db', version: 1, onCreate: (d, v) async {
+      await d.execute('CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)');
+      await d.execute('CREATE TABLE surah(n INTEGER PRIMARY KEY, name TEXT, en TEXT, cnt INTEGER, type TEXT)');
+      await d.execute('CREATE TABLE ayah(g INTEGER PRIMARY KEY, s INTEGER, n INTEGER, text TEXT, norm TEXT)');
+      await d.execute('CREATE INDEX ix_ayah_s ON ayah(s, n)');
+    });
+    for (final r in await db.query('kv')) {
+      kv[r['k'] as String] = r['v'] as String;
+    }
+  }
+
+  static String get(String k, [String d = '']) => kv[k] ?? d;
+  static int geti(String k, [int d = 0]) => int.tryParse(get(k)) ?? d;
+  static double getd(String k, [double d = 0]) => double.tryParse(get(k)) ?? d;
+  static bool getb(String k, [bool d = false]) => kv.containsKey(k) ? kv[k] == '1' : d;
+  static Future<void> set(String k, Object v) async {
+    final s = v is bool ? (v ? '1' : '0') : '$v';
+    kv[k] = s;
+    await db.insert('kv', {'k': k, 'v': s}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+}
+
+// ================= App state =================
+final app = AppState();
+
+class AppState extends ChangeNotifier {
+  String get lang => DB.get('lang', 'ar');
+  bool get dark => DB.getb('dark', true);
+  bool get gps => DB.getb('gps', true);
+  int get wilaya => DB.geti('wilaya', 15);
+  double get lat => DB.getd('lat', 36.75);
+  double get lng => DB.getd('lng', 3.06);
+  String get method => DB.get('method', 'algeria');
+  bool get hanafi => DB.getb('hanafi');
+  int get hAdj => DB.geti('hadj', 0);
+  String get muezzin => DB.get('muezzin', '');
+  int get preMin => DB.geti('pre', 10);
+  bool get events => DB.getb('events', true);
+  double get qSize => DB.getd('qsize', 26);
+  String get reciter => DB.get('reciter', 'ar.alafasy');
+  bool adhanOn(int i) => DB.getb('adhan$i', true);
+
+  Future<void> set(String k, Object v, {bool resched = false}) async {
+    await DB.set(k, v);
+    notifyListeners();
+    if (resched) Notif.reschedule();
+  }
+
+  Future<void> setLoc(double a, double b) async {
+    await DB.set('lat', a);
+    await DB.set('lng', b);
+    notifyListeners();
+    Notif.reschedule();
+  }
+
+  Future<void> setWilaya(int i) async {
+    await DB.set('wilaya', i);
+    await DB.set('lat', wilayas[i].lat);
+    await DB.set('lng', wilayas[i].lng);
+    notifyListeners();
+    Notif.reschedule();
+  }
+
+  String get placeLabel {
+    if (!gps) {
+      final w = wilayas[wilaya];
+      return lang == 'fr' ? w.fr : w.ar;
+    }
+    Place? best;
+    double bd = 80000;
+    for (final w in wilayas) {
+      final d = Geolocator.distanceBetween(lat, lng, w.lat, w.lng);
+      if (d < bd) {
+        bd = d;
+        best = w;
+      }
+    }
+    if (best != null) return '📍 ${lang == 'fr' ? best.fr : best.ar}';
+    return '📍 ${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}';
+  }
+}
+
+// ================= Prayer + location =================
+class Nx {
+  final int i;
+  final DateTime t;
+  Nx(this.i, this.t);
+}
+
+class Svc {
+  static CalculationParameters params() {
+    CalculationParameters p;
+    if (app.method == 'algeria') {
+      p = CalculationMethod.muslim_world_league.getParameters();
+      p.fajrAngle = 18;
+      p.ishaAngle = 17;
+    } else {
+      p = CalculationMethod.values
+          .firstWhere((e) => e.name == app.method, orElse: () => CalculationMethod.muslim_world_league)
+          .getParameters();
+    }
+    p.madhab = app.hanafi ? Madhab.hanafi : Madhab.shafi;
+    return p;
+  }
+
+  static List<DateTime> day(DateTime d) {
+    final pt = PrayerTimes(Coordinates(app.lat, app.lng), DateComponents.from(d), params());
+    return [pt.fajr, pt.sunrise, pt.dhuhr, pt.asr, pt.maghrib, pt.isha].map((e) => e.toLocal()).toList();
+  }
+
+  static Nx next(DateTime now, List<DateTime> today) {
+    for (final i in const [0, 2, 3, 4, 5]) {
+      if (today[i].isAfter(now)) return Nx(i, today[i]);
+    }
+    return Nx(0, day(DateTime(now.year, now.month, now.day + 1))[0]);
+  }
+
+  static DateTime? eventDate(Ev e, DateTime from, [int max = 420]) {
+    for (int i = 0; i < max; i++) {
+      final g = DateTime(from.year, from.month, from.day + i);
+      final h = hijriOf(g);
+      if (h[1] == e.m && h[2] == e.d) return g;
+    }
+    return null;
+  }
+
+  /// يرجع null عند النجاح أو مفتاح رسالة الخطأ
+  static Future<String?> refreshLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return 'gps_off';
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return 'perm';
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+      await app.setLoc(pos.latitude, pos.longitude);
+      return null;
+    } catch (_) {
+      return 'loc_fail';
+    }
+  }
+}
+
+// ================= Notifications =================
+class Notif {
+  static final p = FlutterLocalNotificationsPlugin();
+  static bool _busy = false, _again = false;
+
+  static Future<void> init() async {
+    tzdata.initializeTimeZones();
+    try {
+      tz.setLocalLocation(tz.getLocation(await FlutterTimezone.getLocalTimezone()));
+    } catch (_) {}
+    await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('ic_stat')));
+  }
+
+  static AndroidFlutterLocalNotificationsPlugin? get _a =>
+      p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  static Future<void> ask() async {
+    try {
+      await _a?.requestNotificationsPermission();
+      if (!(await _a?.canScheduleExactNotifications() ?? true)) await _a?.requestExactAlarmsPermission();
+    } catch (_) {}
+  }
+
+  static Future<List<String>> muezzins() async {
+    try {
+      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final l = m.listAssets().where((a) {
+        final x = a.toLowerCase();
+        return a.startsWith('assets/adhan/') && (x.endsWith('.mp3') || x.endsWith('.ogg') || x.endsWith('.wav'));
+      }).toList();
+      l.sort();
+      return l;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static String rawName(String asset) {
+    var n = asset.split('/').last;
+    final dot = n.lastIndexOf('.');
+    if (dot > 0) n = n.substring(0, dot);
+    n = n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_');
+    if (!RegExp(r'^[a-z]').hasMatch(n)) n = 'a_$n';
+    return n;
+  }
+
+  static AndroidNotificationDetails _adhanDetails() {
+    final s = app.muezzin;
+    return AndroidNotificationDetails(
+      s.isEmpty ? 'adhan_default' : 'adhan_$s',
+      tr('muezzin'),
+      channelDescription: tr('muezzin'),
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      sound: s.isEmpty ? null : RawResourceAndroidNotificationSound(s),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      category: AndroidNotificationCategory.alarm,
+      icon: 'ic_stat',
+    );
+  }
+
+  static const _reminder = AndroidNotificationDetails('reminders', 'Reminders',
+      importance: Importance.high, priority: Priority.high, icon: 'ic_stat');
+
+  static Future<void> test() async {
+    await p.show(9999, tr('adhan_t').replaceAll('{p}', tr('dhuhr')),
+        tr('adhan_b').replaceAll('{c}', app.placeLabel.replaceAll('📍 ', '')),
+        NotificationDetails(android: _adhanDetails()));
+  }
+
+  static Future<void> reschedule() async {
+    if (_busy) {
+      _again = true;
+      return;
+    }
+    _busy = true;
+    try {
+      do {
+        _again = false;
+        await _do();
+      } while (_again);
+    } catch (_) {
+    } finally {
+      _busy = false;
+    }
+  }
+
+  static Future<void> _do() async {
+    await p.cancelAll();
+    final exact = await _a?.canScheduleExactNotifications() ?? false;
+    final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+    final now = DateTime.now();
+    final city = app.placeLabel.replaceAll('📍 ', '');
+    Future<void> sched(int id, String t, String b, DateTime when, AndroidNotificationDetails d) =>
+        p.zonedSchedule(id, t, b, tz.TZDateTime.from(when, tz.local), NotificationDetails(android: d),
+            androidScheduleMode: mode, uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+
+    for (int d = 0; d < 14; d++) {
+      final times = Svc.day(DateTime(now.year, now.month, now.day + d));
+      for (final i in const [0, 2, 3, 4, 5]) {
+        final t = times[i];
+        if (!t.isAfter(now) || !app.adhanOn(i)) continue;
+        final name = tr(pk[i]);
+        await sched(d * 20 + i, tr('adhan_t').replaceAll('{p}', name), tr('adhan_b').replaceAll('{c}', city), t, _adhanDetails());
+        final pre = app.preMin;
+        if (pre > 0) {
+          final w = t.subtract(Duration(minutes: pre));
+          if (w.isAfter(now)) {
+            await sched(d * 20 + 10 + i, tr('pre_t').replaceAll('{p}', name).replaceAll('{m}', '$pre'), tr('pre_b'), w, _reminder);
+          }
+        }
+      }
+    }
+    if (app.events) {
+      for (int k = 0; k < evs.length; k++) {
+        final e = evs[k];
+        final g = Svc.eventDate(e, now, 90);
+        if (g == null) continue;
+        final at = DateTime(g.year, g.month, g.day, 8);
+        if (at.isAfter(now)) await sched(800 + k * 2, e.name, tr('ev_b'), at, _reminder);
+        final eve = DateTime(g.year, g.month, g.day - 1, 20);
+        if (eve.isAfter(now) && (e.m == 9 && e.d == 1 || e.m == 10 && e.d == 1 || e.m == 12 && e.d == 10)) {
+          await sched(801 + k * 2, tr('ev_tom').replaceAll('{e}', e.name), tr('ev_b'), eve, _reminder);
+        }
+      }
+    }
+  }
+}
+
+// ================= Quran data =================
+class Quran {
+  static Future<bool> ready() async =>
+      Sqflite.firstIntValue(await DB.db.rawQuery('SELECT COUNT(*) FROM ayah')) == 6236;
+
+  static Future<void> download() async {
+    final r = await http
+        .get(Uri.parse('https://api.alquran.cloud/v1/quran/quran-uthmani'))
+        .timeout(const Duration(seconds: 120));
+    if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
+    final surahs = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['data'] as Map)['surahs'] as List;
+    final b = DB.db.batch();
+    b.delete('ayah');
+    b.delete('surah');
+    for (final s in surahs) {
+      final sn = s['number'] as int;
+      b.insert('surah', {
+        'n': sn,
+        'name': s['name'],
+        'en': s['englishName'],
+        'cnt': s['numberOfAyahs'],
+        'type': s['revelationType'],
+      });
+      for (final a in (s['ayahs'] as List)) {
+        final n = a['numberInSurah'] as int;
+        var text = (a['text'] as String).trim();
+        if (n == 1 && sn != 1 && sn != 9) {
+          final w = text.split(' ');
+          if (w.length > 4 && norm(w[0]) == 'بسم') text = w.sublist(4).join(' ');
+        }
+        b.insert('ayah', {'g': a['number'], 's': sn, 'n': n, 'text': text, 'norm': norm(text)});
+      }
+    }
+    await b.commit(noResult: true);
+    if (!await ready()) throw Exception('incomplete');
+  }
+}
