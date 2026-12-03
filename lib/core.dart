@@ -346,7 +346,7 @@ class Svc {
       if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
       if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return 'perm';
       final pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
+          desiredAccuracy: LocationAccuracy.low, timeLimit: const Duration(seconds: 20));
       await app.setLoc(pos.latitude, pos.longitude);
       return null;
     } catch (_) {
