@@ -59,7 +59,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final fr = app.lang == 'fr';
     final raws = assets.map(Notif.rawName).toList();
-    final cur = raws.contains(app.muezzin) ? app.muezzin : '';
+    final cur = raws.contains(app.muezzin) ? app.muezzin : (raws.isNotEmpty ? raws.first : '');
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Scaffold(
@@ -164,7 +164,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 isExpanded: true,
                 value: cur,
                 items: [
-                  DropdownMenuItem(value: '', child: Text(tr('def_snd'))),
                   for (final a in assets) DropdownMenuItem(value: Notif.rawName(a), child: Text(_pretty(a))),
                 ],
                 onChanged: (v) {

@@ -6,11 +6,29 @@ import 'quran.dart';
 import 'qibla.dart';
 import 'adhkar.dart';
 import 'calendar.dart';
+import 'adhan_screen.dart';
+
+final navKey = GlobalKey<NavigatorState>();
+
+/// payload الإشعار: "رقم الصلاة|وقت بالميلي ثانية"
+void openAdhanFromPayload(String? p) {
+  if (p == null) return;
+  final parts = p.split('|');
+  if (parts.length < 2) return;
+  final i = int.tryParse(parts[0]);
+  final ms = int.tryParse(parts[1]);
+  if (i == null || ms == null) return;
+  final diff = DateTime.now().millisecondsSinceEpoch - ms;
+  if (diff < -60000 || diff > 20 * 60000) return;
+  final nav = navKey.currentState;
+  if (nav != null) AdhanScreen.show(nav, i);
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DB.init();
   await Notif.init();
+  Notif.onTap = openAdhanFromPayload;
   runApp(const NurApp());
 }
 
@@ -42,6 +60,7 @@ class NurApp extends StatelessWidget {
         listenable: app,
         builder: (context, _) => MaterialApp(
           title: tr('app'),
+          navigatorKey: navKey,
           debugShowCheckedModeBanner: false,
           locale: Locale(app.lang),
           supportedLocales: const [Locale('ar'), Locale('fr')],
@@ -53,9 +72,71 @@ class NurApp extends StatelessWidget {
           theme: buildTheme(false),
           darkTheme: buildTheme(true),
           themeMode: app.dark ? ThemeMode.dark : ThemeMode.light,
-          home: const Shell(),
+          home: const Splash(),
         ),
       );
+}
+
+class Splash extends StatefulWidget {
+  const Splash({super.key});
+  @override
+  State<Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 2300), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 600),
+        pageBuilder: (_, __, ___) => const Shell(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      ));
+    });
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = CurvedAnimation(parent: c, curve: Curves.easeOut);
+    return Scaffold(
+      body: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: SkyPainter())),
+        Center(
+          child: FadeTransition(
+            opacity: fade,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: .8, end: 1).animate(fade),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 130,
+                  height: 130,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: deepGreen, border: Border.all(color: gold, width: 3), boxShadow: [BoxShadow(color: gold.withOpacity(.45), blurRadius: 30)]),
+                  child: const Text('🕌', style: TextStyle(fontSize: 64)),
+                ),
+                const SizedBox(height: 22),
+                Text(tr('app'), style: const TextStyle(fontFamily: 'AmiriQuran', color: gold, fontSize: 60, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(app.lang == 'fr' ? 'Prière • Coran • Invocations' : 'المواقيت • القرآن • الأذكار', style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                const SizedBox(height: 34),
+                const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: gold)),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class Shell extends StatefulWidget {
@@ -85,6 +166,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       await Notif.ask();
       await DB.set('asked', true);
     }
+    Quran.fromAsset();
+    final d = await Notif.p.getNotificationAppLaunchDetails();
+    if (d != null && d.didNotificationLaunchApp) openAdhanFromPayload(d.notificationResponse?.payload);
     if (app.gps) await Svc.refreshLocation();
     await Notif.reschedule();
   }

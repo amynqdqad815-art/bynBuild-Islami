@@ -7,12 +7,14 @@ MAIN = A + '/src/main'
 mp = MAIN + '/AndroidManifest.xml'
 m = open(mp, encoding='utf-8').read()
 perms = ['INTERNET', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS',
-         'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'WAKE_LOCK']
+         'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'WAKE_LOCK', 'USE_FULL_SCREEN_INTENT']
 add = ''.join('    <uses-permission android:name="android.permission.%s"/>\n' % p
               for p in perms if 'android.permission.%s"' % p not in m)
 q = '' if '<queries>' in m else '    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n'
 m = m.replace('<application', add + q + '    <application', 1)
-m = re.sub(r'android:label="[^"]*"', 'android:label="نور الإسلام – أذاني"', m, count=1)
+m = re.sub(r'android:label="[^"]*"', 'android:label="صلاتي"', m, count=1)
+if 'android:showWhenLocked' not in m:
+    m = m.replace('android:name=".MainActivity"', 'android:name=".MainActivity" android:showWhenLocked="true" android:turnScreenOn="true"', 1)
 if 'ScheduledNotificationReceiver' not in m:
     rec = '''
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
@@ -75,9 +77,16 @@ open(MAIN + '/res/drawable/ic_stat.xml', 'w').write('''<?xml version="1.0" encod
 ''')
 open(MAIN + '/res/drawable/ic_launcher_fg.xml', 'w').write('''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#D4AF37" android:pathData="M32,54 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0 z"/>
-    <path android:fillColor="#0B3D2E" android:pathData="M44,49 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0 z"/>
-    <path android:fillColor="#D4AF37" android:pathData="M69,38 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M54,22 a7,7 0 1,0 0.01,0 z"/>
+    <path android:fillColor="#0B3D2E" android:pathData="M57,20 a6,6 0 1,0 0.01,0 z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M53,32 h2 v8 h-2 z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M34,68 C34,52 44,46 54,40 C64,46 74,52 74,68 Z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M25,50 h5 v20 h-5 z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M24,50 L27.5,42 L31,50 Z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M78,50 h5 v20 h-5 z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M77,50 L80.5,42 L84,50 Z"/>
+    <path android:fillColor="#D4AF37" android:pathData="M24,68 h60 v6 h-60 z"/>
+    <path android:fillColor="#0B3D2E" android:pathData="M49,68 v-7 a5,5 0 0,1 10,0 v7 z"/>
 </vector>
 ''')
 open(MAIN + '/res/mipmap-anydpi-v26/ic_launcher.xml', 'w').write('''<?xml version="1.0" encoding="utf-8"?>

@@ -30,6 +30,15 @@ jobs:
             if dl Tajawal-Bold.ttf tajawal; then FONTS="$FONTS\n        - asset: assets/fonts/Tajawal-Bold.ttf\n          weight: 700"; fi
           fi
           if [ -n "$FONTS" ]; then printf "\n  fonts:$FONTS\n" >> pubspec.yaml; echo "fonts added"; else echo "no fonts, using system fonts"; fi
+      - name: Bundle Quran text (offline)
+        run: |
+          mkdir -p assets/quran
+          for ed in quran-uthmani ar.muyassar fr.hamidullah; do
+            f="assets/quran/$ed.json"
+            curl -fL --retry 3 -o "$f" "https://api.alquran.cloud/v1/quran/$ed" || true
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['data']['surahs'])==114; print('ok', sys.argv[1])" "$f" || rm -f "$f"
+          done
+          ls -la assets/quran
       - name: Generate Android platform
         run: flutter create --platforms=android --project-name nur_islam --org com.nurislam.adhani .
       - run: rm -rf test

@@ -6,6 +6,7 @@ import 'settings.dart';
 import 'prayer_guide.dart';
 import 'quran.dart';
 import 'media.dart';
+import 'adhan_screen.dart';
 
 class SkyPainter extends CustomPainter {
   @override
@@ -71,15 +72,27 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _ayah = _loadAyah();
-    _t = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
   @override
   void dispose() {
     _t?.cancel();
     super.dispose();
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final td = Svc.day(now);
+    for (final i in const [0, 2, 3, 4, 5]) {
+      final s = now.difference(td[i]).inSeconds;
+      if (s >= 0 && s < 90 && app.adhanOn(i)) {
+        AdhanScreen.show(Navigator.of(context), i);
+        break;
+      }
+    }
+    setState(() {});
   }
 
   Future<Row_?> _loadAyah() async {
@@ -110,6 +123,66 @@ class _HomePageState extends State<HomePage> {
         _evDate = d;
       }
     }
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _refresh() async {
+    setState(() => _ayah = _loadAyah());
+    if (!app.gps) {
+      _snack(tr('gps_manual'));
+      return;
+    }
+    final e = await Svc.refreshLocation();
+    if (mounted) _snack(e == null ? tr('loc_ok') : tr(e));
+  }
+
+  BoxDecoration get _box => BoxDecoration(
+        color: Colors.black.withOpacity(.38),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: gold.withOpacity(.45)),
+      );
+
+  Widget _prayerCard(int i, List<DateTime> td, Nx nx, double w) {
+    final isNext = i == nx.i;
+    final cl = sky[i];
+    return Container(
+      width: w,
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [cl[0], cl[1]]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: isNext ? gold : Colors.white24, width: isNext ? 2 : 1),
+        boxShadow: isNext ? [BoxShadow(color: gold.withOpacity(.4), blurRadius: 16)] : null,
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(picons[i], color: Colors.white, size: 28),
+          const Spacer(),
+          if (i == 1)
+            const SizedBox(height: 40)
+          else
+            IconButton(
+              padding: const EdgeInsets.all(8),
+              constraints: const BoxConstraints(),
+              icon: Icon(app.adhanOn(i) ? Icons.notifications_active : Icons.notifications_off, color: app.adhanOn(i) ? gold : Colors.white54, size: 24),
+              onPressed: () => app.set('adhan$i', !app.adhanOn(i), resched: true),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text(tr(pk[i]), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+        Directionality(textDirection: TextDirection.ltr, child: Text(hm(td[i]), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w600))),
+        const SizedBox(height: 4),
+        if (isNext)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(12)),
+            child: Text(tr('next_tag'), style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+          )
+        else
+          const SizedBox(height: 20),
+      ]),
+    );
   }
 
   Widget _eventCard(DateTime now, List<DateTime> td) {
@@ -151,8 +224,7 @@ class _HomePageState extends State<HomePage> {
             Text(hijriStr(_evDate!), style: const TextStyle(color: Colors.white60, fontSize: 12)),
           ]),
         ),
-        Text(d == 0 ? tr('today') : (d == 1 ? tr('tomorrow') : tr('in_days').replaceAll('{n}', '$d')),
-            style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(d == 0 ? tr('today') : (d == 1 ? tr('tomorrow') : tr('in_days').replaceAll('{n}', '$d')), style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 15)),
       ]),
     );
   }
@@ -182,10 +254,7 @@ class _HomePageState extends State<HomePage> {
                   Text(tr('ayah_day'), style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 8),
                   Text(r['text'] as String,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center, textDirection: TextDirection.rtl, maxLines: 6, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontFamily: qFont, fontSize: 22, height: 2, color: Colors.white)),
                   const SizedBox(height: 6),
                   Text('${app.lang == 'fr' ? r['en'] : r['name']} • ${nn(r['n'] as int)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
@@ -225,25 +294,23 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
-
-  Future<void> _refresh() async {
-    if (!app.gps) {
-      setState(() => _ayah = _loadAyah());
-      _snack(tr('gps_manual'));
-      return;
-    }
-    final e = await Svc.refreshLocation();
-    if (mounted) {
-      setState(() => _ayah = _loadAyah());
-      _snack(e == null ? tr('loc_ok') : tr(e));
-    }
-  }
-
-  BoxDecoration get _box => BoxDecoration(
-        color: Colors.black.withOpacity(.38),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: gold.withOpacity(.45)),
+  Widget _link(String emoji, String title, String sub, Widget page) => GestureDetector(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _box,
+          child: Row(children: [
+            Text(emoji, style: const TextStyle(fontSize: 30)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ]),
+            ),
+            const Icon(Icons.chevron_left, color: gold),
+          ]),
+        ),
       );
 
   @override
@@ -278,112 +345,51 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.settings, color: gold),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage())),
-                ),
+                IconButton(icon: const Icon(Icons.settings, color: gold), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()))),
               ]),
-              const SizedBox(height: 16),
-              Center(child: Text('🕌 ${tr('app')}', style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold))),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
+              Center(child: Text('🕌 ${tr('app')}', style: const TextStyle(fontFamily: qFont, color: gold, fontSize: 30, fontWeight: FontWeight.bold))),
+              const SizedBox(height: 8),
               Center(child: Text(gregStr(now), style: white.copyWith(fontSize: 15))),
               Center(child: Text(hijriStr(now), style: const TextStyle(color: gold, fontSize: 16, fontWeight: FontWeight.w600))),
               const SizedBox(height: 4),
               Center(
                 child: Directionality(
                   textDirection: TextDirection.ltr,
-                  child: Text('${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
-                      style: const TextStyle(color: Colors.white, fontSize: 54, fontWeight: FontWeight.w300, letterSpacing: 2)),
+                  child: Text('${two(now.hour)}:${two(now.minute)}:${two(now.second)}', style: const TextStyle(color: Colors.white, fontSize: 54, fontWeight: FontWeight.w300, letterSpacing: 2)),
                 ),
               ),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(18),
-                decoration: _box,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [sky[nx.i][0].withOpacity(.9), sky[nx.i][1].withOpacity(.85)]),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: gold.withOpacity(.6)),
+                ),
                 child: Column(children: [
                   Text(tr('next'), style: white.copyWith(fontSize: 14, color: Colors.white70)),
                   const SizedBox(height: 4),
-                  Text('${tr(pk[nx.i])}  •  ${hm(nx.t)}',
-                      style: const TextStyle(color: gold, fontSize: 26, fontWeight: FontWeight.bold)),
+                  Text('${tr(pk[nx.i])}  •  ${hm(nx.t)}', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text(tr('left'), style: white.copyWith(fontSize: 12, color: Colors.white60)),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(cd, style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w600)),
-                  ),
+                  Text(tr('left'), style: white.copyWith(fontSize: 12, color: Colors.white70)),
+                  Directionality(textDirection: TextDirection.ltr, child: Text(cd, style: const TextStyle(color: gold, fontSize: 34, fontWeight: FontWeight.w700))),
                 ]),
               ),
               const SizedBox(height: 14),
-              Container(
-                decoration: _box,
-                child: Column(children: [
-                  for (int i = 0; i < 6; i++)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: i == nx.i ? gold.withOpacity(.18) : null,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                      child: Row(children: [
-                        Icon(i == 1 ? Icons.wb_sunny : Icons.mosque, color: gold, size: 22),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(tr(pk[i]), style: white.copyWith(fontSize: 18, fontWeight: i == nx.i ? FontWeight.bold : FontWeight.normal))),
-                        Text(hm(td[i]), style: white.copyWith(fontSize: 20, fontWeight: FontWeight.w600)),
-                        if (i == 1)
-                          const SizedBox(width: 48)
-                        else
-                          IconButton(
-                            icon: Icon(app.adhanOn(i) ? Icons.notifications_active : Icons.notifications_off,
-                                color: app.adhanOn(i) ? gold : Colors.white38),
-                            onPressed: () => app.set('adhan$i', !app.adhanOn(i), resched: true),
-                          ),
-                      ]),
-                    ),
-                ]),
-              ),
+              LayoutBuilder(builder: (context, cons) {
+                final w = (cons.maxWidth - 12) / 2;
+                return Wrap(spacing: 12, runSpacing: 12, children: [for (int i = 0; i < 6; i++) _prayerCard(i, td, nx, w)]);
+              }),
               const SizedBox(height: 14),
               _eventCard(now, td),
               _ayahCard(),
               const SizedBox(height: 14),
               _nightCard(now, td),
               const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerGuidePage())),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: _box,
-                  child: Row(children: [
-                    const Text('🕌', style: TextStyle(fontSize: 32)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('learn'), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
-                        Text(tr('learn_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                      ]),
-                    ),
-                    const Icon(Icons.chevron_left, color: gold),
-                  ]),
-                ),
-              ),
+              _link('🕌', tr('learn'), tr('learn_sub'), const PrayerGuidePage()),
               const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MosquesPage())),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: _box,
-                  child: Row(children: [
-                    const Text('📍', style: TextStyle(fontSize: 30)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('mosques'), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
-                        Text(tr('mosques_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                      ]),
-                    ),
-                    const Icon(Icons.chevron_left, color: gold),
-                  ]),
-                ),
-              ),
+              _link('📍', tr('mosques'), tr('mosques_sub'), const MosquesPage()),
             ],
           ),
         ),

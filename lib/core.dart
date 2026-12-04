@@ -17,6 +17,15 @@ typedef Row_ = Map<String, Object?>;
 const gold = Color(0xFFD4AF37);
 const deepGreen = Color(0xFF0B3D2E);
 const pk = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const sky = <List<Color>>[
+  [Color(0xFF0B1030), Color(0xFF3B2A6B), Color(0xFFE8955A)],
+  [Color(0xFF2A3A6B), Color(0xFFD9824A), Color(0xFFF6D27A)],
+  [Color(0xFF0B5FA5), Color(0xFF3FA0DC), Color(0xFFBFE6F7)],
+  [Color(0xFF8A5A1A), Color(0xFFD39A3A), Color(0xFFF1CE7A)],
+  [Color(0xFF2B1B4A), Color(0xFFB5384A), Color(0xFFF08A3C)],
+  [Color(0xFF040B1E), Color(0xFF0B1B3F), Color(0xFF16315F)],
+];
+const picons = <IconData>[Icons.wb_twilight, Icons.wb_sunny, Icons.light_mode, Icons.wb_sunny_outlined, Icons.wb_twilight, Icons.nights_stay];
 const methods = [
   'algeria', 'muslim_world_league', 'egyptian', 'karachi', 'umm_al_qura', 'north_america',
   'dubai', 'qatar', 'kuwait', 'singapore', 'turkey', 'tehran', 'moon_sighting_committee'
@@ -54,7 +63,7 @@ String norm(String s) {
 
 // ================= i18n =================
 const _ar = {
-  'app': 'نور الإسلام – أذاني', 'home': 'الرئيسية', 'quran': 'القرآن', 'qibla': 'القبلة', 'adhkar': 'الأذكار',
+  'app': 'صلاتي', 'home': 'الرئيسية', 'quran': 'القرآن', 'qibla': 'القبلة', 'adhkar': 'الأذكار',
   'calendar': 'التقويم', 'settings': 'الإعدادات', 'next': 'الصلاة القادمة', 'left': 'المتبقي',
   'fajr': 'الفجر', 'sunrise': 'الشروق', 'dhuhr': 'الظهر', 'asr': 'العصر', 'maghrib': 'المغرب', 'isha': 'العشاء',
   'gps_off': 'خدمة الموقع متوقفة. فعّلها أو اختر ولايتك يدوياً', 'perm': 'تم رفض إذن الموقع. اختر ولايتك من الإعدادات',
@@ -111,9 +120,11 @@ const _ar = {
   'mosques': 'المساجد القريبة', 'mosques_sub': 'مساجد قريبة منك مع الاتجاهات', 'mosque': 'مسجد', 'radius': 'النطاق',
   'no_mosque': 'لم أجد مساجد في هذا النطاق. قد تكون بيانات الخريطة ناقصة في منطقتك، جرّب نطاقاً أوسع.',
   'osm_note': 'البيانات من OpenStreetMap وقد تكون ناقصة في بعض المناطق. يلزم اتصال بالإنترنت.', 'directions': 'الاتجاهات',
+  'adhan_title': 'الأذان', 'adhan_time': 'حان وقت صلاة', 'adhan_stop': 'إيقاف الأذان', 'playing': 'جارٍ تشغيل الأذان',
+  'hayya': 'حيّ على الصلاة • حيّ على الفلاح', 'fajr_extra': 'الصلاة خير من النوم', 'next_tag': 'القادمة', 'close_btn': 'إغلاق',
 };
 const _fr = {
-  'app': 'Nour Al-Islam – Adhani', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
+  'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
   'calendar': 'Calendrier', 'settings': 'Paramètres', 'next': 'Prochaine prière', 'left': 'Temps restant',
   'fajr': 'Fajr', 'sunrise': 'Lever du soleil', 'dhuhr': 'Dhouhr', 'asr': 'Asr', 'maghrib': 'Maghrib', 'isha': 'Icha',
   'gps_off': 'La localisation est désactivée. Activez-la ou choisissez votre wilaya', 'perm': 'Permission refusée. Choisissez votre wilaya dans les paramètres',
@@ -169,6 +180,8 @@ const _fr = {
   'mosques': 'Mosquées proches', 'mosques_sub': 'Mosquées près de vous avec itinéraire', 'mosque': 'Mosquée', 'radius': 'Rayon',
   'no_mosque': 'Aucune mosquée trouvée dans ce rayon. Les données de la carte peuvent être incomplètes, essayez un rayon plus large.',
   'osm_note': 'Données OpenStreetMap, parfois incomplètes. Internet est nécessaire.', 'directions': 'Itinéraire',
+  'adhan_title': 'Adhan', 'adhan_time': 'C’est l’heure de la prière', 'adhan_stop': 'Arrêter l’adhan', 'playing': 'Adhan en cours',
+  'hayya': 'Venez à la prière • Venez au succès', 'fajr_extra': 'La prière est meilleure que le sommeil', 'next_tag': 'Prochaine', 'close_btn': 'Fermer',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -306,7 +319,10 @@ class AppState extends ChangeNotifier {
   String get method => DB.get('method', 'algeria');
   bool get hanafi => DB.getb('hanafi');
   int get hAdj => DB.geti('hadj', -1);
-  String get muezzin => DB.get('muezzin', '');
+  String get muezzin {
+    final s = DB.get('muezzin', '');
+    return s.isNotEmpty ? s : Notif.firstRaw;
+  }
   int get preMin => DB.geti('pre', 10);
   bool get events => DB.getb('events', true);
   double get qSize => DB.getd('qsize', 26);
@@ -439,13 +455,18 @@ class Svc {
 class Notif {
   static final p = FlutterLocalNotificationsPlugin();
   static bool _busy = false, _again = false;
+  static String firstRaw = '';
+  static void Function(String?)? onTap;
 
   static Future<void> init() async {
     tzdata.initializeTimeZones();
     try {
       tz.setLocalLocation(tz.getLocation(await FlutterTimezone.getLocalTimezone()));
     } catch (_) {}
-    await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('ic_stat')));
+    await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('ic_stat')),
+        onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload));
+    final l = await muezzins();
+    if (l.isNotEmpty) firstRaw = rawName(l.first);
   }
 
   static AndroidFlutterLocalNotificationsPlugin? get _a =>
@@ -493,17 +514,29 @@ class Notif {
       sound: s.isEmpty ? null : RawResourceAndroidNotificationSound(s),
       audioAttributesUsage: AudioAttributesUsage.alarm,
       category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
+      visibility: NotificationVisibility.public,
       icon: 'ic_stat',
     );
   }
 
-  static const _reminder = AndroidNotificationDetails('reminders', 'Reminders',
-      importance: Importance.high, priority: Priority.high, icon: 'ic_stat');
+  static const _reminder = AndroidNotificationDetails('reminders_silent', 'Reminders',
+      importance: Importance.high, priority: Priority.high, playSound: false, icon: 'ic_stat');
+
+  static Future<void> stopAdhan() async {
+    try {
+      final l = await _a?.getActiveNotifications() ?? [];
+      for (final n in l) {
+        if ((n.channelId ?? '').startsWith('adhan_') && n.id != null) await p.cancel(n.id!);
+      }
+    } catch (_) {}
+  }
 
   static Future<void> test() async {
     await p.show(9999, tr('adhan_t').replaceAll('{p}', tr('dhuhr')),
         tr('adhan_b').replaceAll('{c}', app.placeLabel.replaceAll('📍 ', '')),
-        NotificationDetails(android: _adhanDetails()));
+        NotificationDetails(android: _adhanDetails()),
+        payload: '2|${DateTime.now().millisecondsSinceEpoch}');
   }
 
   static Future<void> reschedule() async {
@@ -529,8 +562,8 @@ class Notif {
     final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final now = DateTime.now();
     final city = app.placeLabel.replaceAll('📍 ', '');
-    Future<void> sched(int id, String t, String b, DateTime when, AndroidNotificationDetails d) =>
-        p.zonedSchedule(id, t, b, tz.TZDateTime.from(when, tz.local), NotificationDetails(android: d),
+    Future<void> sched(int id, String t, String b, DateTime when, AndroidNotificationDetails d, {String? payload}) =>
+        p.zonedSchedule(id, t, b, tz.TZDateTime.from(when, tz.local), NotificationDetails(android: d), payload: payload,
             androidScheduleMode: mode, uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
 
     for (int d = 0; d < 14; d++) {
@@ -539,7 +572,8 @@ class Notif {
         final t = times[i];
         if (!t.isAfter(now) || !app.adhanOn(i)) continue;
         final name = tr(pk[i]);
-        await sched(d * 20 + i, tr('adhan_t').replaceAll('{p}', name), tr('adhan_b').replaceAll('{c}', city), t, _adhanDetails());
+        await sched(d * 20 + i, tr('adhan_t').replaceAll('{p}', name), tr('adhan_b').replaceAll('{c}', city), t, _adhanDetails(),
+            payload: '$i|${t.millisecondsSinceEpoch}');
         final pre = app.preMin;
         if (pre > 0) {
           final w = t.subtract(Duration(minutes: pre));
@@ -575,7 +609,22 @@ class Quran {
         .get(Uri.parse('https://api.alquran.cloud/v1/quran/quran-uthmani'))
         .timeout(const Duration(seconds: 120));
     if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
-    final surahs = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['data'] as Map)['surahs'] as List;
+    await _import(utf8.decode(r.bodyBytes));
+  }
+
+  /// المصحف مضمّن داخل التطبيق أثناء البناء، فيعمل بدون إنترنت من أول تشغيل
+  static Future<bool> fromAsset() async {
+    try {
+      if (await ready()) return true;
+      await _import(await rootBundle.loadString('assets/quran/quran-uthmani.json'));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _import(String body) async {
+    final surahs = ((jsonDecode(body) as Map)['data'] as Map)['surahs'] as List;
     final b = DB.db.batch();
     b.delete('ayah');
     b.delete('surah');
@@ -608,7 +657,21 @@ class Quran {
   static Future<void> downloadEdition(String ed) async {
     final r = await http.get(Uri.parse('https://api.alquran.cloud/v1/quran/$ed')).timeout(const Duration(seconds: 120));
     if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
-    final surahs = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['data'] as Map)['surahs'] as List;
+    await _importEd(ed, utf8.decode(r.bodyBytes));
+  }
+
+  static Future<bool> editionFromAsset(String ed) async {
+    try {
+      if (await editionReady(ed)) return true;
+      await _importEd(ed, await rootBundle.loadString('assets/quran/$ed.json'));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _importEd(String ed, String body) async {
+    final surahs = ((jsonDecode(body) as Map)['data'] as Map)['surahs'] as List;
     final b = DB.db.batch();
     b.delete('tafsir', where: 'ed=?', whereArgs: [ed]);
     for (final s in surahs) {

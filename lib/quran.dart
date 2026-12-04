@@ -44,7 +44,7 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   Future<void> _load() async {
-    final r = await Quran.ready();
+    final r = await Quran.ready() || await Quran.fromAsset();
     List<Row_> s = [], j = [], b = [];
     if (r) {
       s = await DB.db.query('surah', orderBy: 'n');
@@ -434,7 +434,7 @@ class _SurahPageState extends State<SurahPage> {
 
   Future<void> _info(String ed, String title, int i, bool rtl) async {
     try {
-      if (!await Quran.editionReady(ed)) {
+      if (!await Quran.editionReady(ed) && !await Quran.editionFromAsset(ed)) {
         if (!mounted) return;
         final ok = await showDialog<bool>(
           context: context,
