@@ -5,6 +5,7 @@ import 'core.dart';
 import 'settings.dart';
 import 'prayer_guide.dart';
 import 'quran.dart';
+import 'media.dart';
 
 class SkyPainter extends CustomPainter {
   @override
@@ -358,6 +359,25 @@ class _HomePageState extends State<HomePage> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(tr('learn'), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
                         Text(tr('learn_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_left, color: gold),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MosquesPage())),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: _box,
+                  child: Row(children: [
+                    const Text('📍', style: TextStyle(fontSize: 30)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('mosques'), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(tr('mosques_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
                       ]),
                     ),
                     const Icon(Icons.chevron_left, color: gold),

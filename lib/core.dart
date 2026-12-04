@@ -104,6 +104,13 @@ const _ar = {
   'ayah_day': 'آية اليوم', 'ram_mub': 'رمضان مبارك 🌙', 'imsak': 'الإمساك (الفجر)', 'iftar': 'الإفطار (المغرب)',
   'ram_day': 'اليوم {n} من رمضان', 'in_days': 'بعد {n} يوم', 'night_mid': 'منتصف الليل', 'night_third': 'الثلث الأخير من الليل',
   'night': 'الليل', 'about': 'حول التطبيق', 'about_t': 'تطبيق إسلامي متكامل: مواقيت الصلاة والأذان والقرآن الكريم والقبلة والأذكار والتقويم وتعليم الصلاة.',
+  'find_city': 'ابحث عن بلديتك أو مدينتك', 'find_hint': 'اكتب اسم البلدية أو المدينة', 'no_res': 'لا توجد نتائج',
+  'net_need': 'يلزم اتصال بالإنترنت للبحث مرة واحدة، وبعدها يُحفظ الموقع ويعمل التطبيق بدون إنترنت.',
+  'cur_loc': 'الموقع الحالي',
+  'pick_comm': 'اختر البلدية', 'comm_sub': 'بلديات الولاية المختارة', 'filter': 'تصفية بالاسم',
+  'mosques': 'المساجد القريبة', 'mosques_sub': 'مساجد قريبة منك مع الاتجاهات', 'mosque': 'مسجد', 'radius': 'النطاق',
+  'no_mosque': 'لم أجد مساجد في هذا النطاق. قد تكون بيانات الخريطة ناقصة في منطقتك، جرّب نطاقاً أوسع.',
+  'osm_note': 'البيانات من OpenStreetMap وقد تكون ناقصة في بعض المناطق. يلزم اتصال بالإنترنت.', 'directions': 'الاتجاهات',
 };
 const _fr = {
   'app': 'Nour Al-Islam – Adhani', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -155,6 +162,13 @@ const _fr = {
   'ayah_day': 'Verset du jour', 'ram_mub': 'Ramadan Moubarak 🌙', 'imsak': 'Imsak (Fajr)', 'iftar': 'Iftar (Maghrib)',
   'ram_day': 'Jour {n} du Ramadan', 'in_days': 'dans {n} j', 'night_mid': 'Milieu de la nuit', 'night_third': 'Dernier tiers de la nuit',
   'night': 'Nuit', 'about': 'À propos', 'about_t': 'Application islamique complète : horaires de prière, adhan, Coran, Qibla, invocations, calendrier et apprentissage de la prière.',
+  'find_city': 'Rechercher votre commune ou ville', 'find_hint': 'Nom de la commune ou de la ville', 'no_res': 'Aucun résultat',
+  'net_need': 'Internet est nécessaire une seule fois pour la recherche, ensuite la position est enregistrée et l’application fonctionne hors ligne.',
+  'cur_loc': 'Position actuelle',
+  'pick_comm': 'Choisir la commune', 'comm_sub': 'Communes de la wilaya choisie', 'filter': 'Filtrer par nom',
+  'mosques': 'Mosquées proches', 'mosques_sub': 'Mosquées près de vous avec itinéraire', 'mosque': 'Mosquée', 'radius': 'Rayon',
+  'no_mosque': 'Aucune mosquée trouvée dans ce rayon. Les données de la carte peuvent être incomplètes, essayez un rayon plus large.',
+  'osm_note': 'Données OpenStreetMap, parfois incomplètes. Internet est nécessaire.', 'directions': 'Itinéraire',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -298,6 +312,22 @@ class AppState extends ChangeNotifier {
   double get qSize => DB.getd('qsize', 26);
   String get reciter => DB.get('reciter', 'ar.alafasy');
   bool adhanOn(int i) => DB.getb('adhan$i', true);
+  bool get custom => DB.getb('custom');
+  String get cName => DB.get('cname');
+  double get cLat => DB.getd('clat', 36.75);
+  double get cLng => DB.getd('clng', 3.06);
+
+  Future<void> setCustom(String name, double a, double b) async {
+    await DB.set('cname', name);
+    await DB.set('clat', a);
+    await DB.set('clng', b);
+    await DB.set('custom', true);
+    await DB.set('gps', false);
+    await DB.set('lat', a);
+    await DB.set('lng', b);
+    notifyListeners();
+    Notif.reschedule();
+  }
 
   Future<void> set(String k, Object v, {bool resched = false}) async {
     await DB.set(k, v);
@@ -313,6 +343,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setWilaya(int i) async {
+    await DB.set('custom', false);
     await DB.set('wilaya', i);
     await DB.set('lat', wilayas[i].lat);
     await DB.set('lng', wilayas[i].lng);
@@ -322,9 +353,12 @@ class AppState extends ChangeNotifier {
 
   String get placeLabel {
     if (!gps) {
+      if (custom && cName.isNotEmpty) return cName;
       final w = wilayas[wilaya];
       return lang == 'fr' ? w.fr : w.ar;
     }
+    final gn = DB.get('gname');
+    if (gn.isNotEmpty && Geolocator.distanceBetween(lat, lng, DB.getd('gnlat'), DB.getd('gnlng')) < 5000) return '📍 $gn';
     Place? best;
     double bd = 80000;
     for (final w in wilayas) {
@@ -393,6 +427,7 @@ class Svc {
       final pos = await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.low, timeLimit: const Duration(seconds: 20));
       await app.setLoc(pos.latitude, pos.longitude);
+      Geo.reverse(pos.latitude, pos.longitude);
       return null;
     } catch (_) {
       return 'loc_fail';
@@ -639,5 +674,99 @@ class Aud {
       final f = File('$d/${first + i}.mp3');
       if (f.existsSync()) await f.delete();
     }
+  }
+}
+
+// ================= Geocoding (OpenStreetMap Nominatim) =================
+class Geo {
+  static const _h = {'User-Agent': 'NurAlIslamAdhani/1.1 (Android prayer app)'};
+
+  static Future<List<Map<String, Object>>> _q(String q, bool dz) async {
+    final u = Uri.https('nominatim.openstreetmap.org', '/search', {
+      'q': q,
+      'format': 'jsonv2',
+      'limit': '10',
+      'accept-language': app.lang,
+      if (dz) 'countrycodes': 'dz',
+    });
+    final r = await http.get(u, headers: _h).timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
+    final l = jsonDecode(utf8.decode(r.bodyBytes)) as List;
+    return [
+      for (final e in l)
+        <String, Object>{
+          'name': (e['display_name'] as String).split(',').map((x) => x.trim()).take(3).join('، '),
+          'lat': double.parse(e['lat'] as String),
+          'lng': double.parse(e['lon'] as String),
+        }
+    ];
+  }
+
+  static Future<List<Map<String, Object>>> search(String q) async {
+    final r = await _q(q, true);
+    return r.isNotEmpty ? r : await _q(q, false);
+  }
+
+  static Future<void> reverse(double lat, double lng) async {
+    try {
+      final u = Uri.https('nominatim.openstreetmap.org', '/reverse',
+          {'lat': '$lat', 'lon': '$lng', 'format': 'jsonv2', 'zoom': '12', 'accept-language': app.lang});
+      final r = await http.get(u, headers: _h).timeout(const Duration(seconds: 12));
+      if (r.statusCode != 200) return;
+      final a = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['address'] as Map?;
+      if (a == null) return;
+      final n = (a['city'] ?? a['town'] ?? a['village'] ?? a['municipality'] ?? a['suburb'] ?? a['county'] ?? a['state']) as String?;
+      if (n == null || n.isEmpty) return;
+      await DB.set('gnlat', lat);
+      await DB.set('gnlng', lng);
+      await app.set('gname', n);
+    } catch (_) {}
+  }
+
+  static Future<List<dynamic>> _overpass(String q) async {
+    final r = await http
+        .post(Uri.parse('https://overpass-api.de/api/interpreter'), headers: _h, body: {'data': q})
+        .timeout(const Duration(seconds: 45));
+    if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
+    return (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['elements'] as List;
+  }
+
+  /// بلديات ولاية (index من 0 إلى 57)
+  static Future<List<Map<String, Object>>> communes(int w) async {
+    final code = 'DZ-${two(w + 1)}';
+    final els = await _overpass(
+        '[out:json][timeout:30];rel["ISO3166-2"="$code"]["boundary"="administrative"];map_to_area->.a;rel(area.a)["boundary"="administrative"]["admin_level"="8"];out center tags;');
+    final out = <Map<String, Object>>[];
+    for (final e in els) {
+      final t = (e['tags'] as Map?) ?? {};
+      final c = e['center'] as Map?;
+      final n = (app.lang == 'fr' ? (t['name:fr'] ?? t['name:en'] ?? t['name']) : (t['name:ar'] ?? t['name'])) as String?;
+      if (n == null || c == null) continue;
+      out.add(<String, Object>{'name': n, 'lat': (c['lat'] as num).toDouble(), 'lng': (c['lon'] as num).toDouble()});
+    }
+    out.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+    return out;
+  }
+
+  static Future<List<Map<String, Object>>> mosques(double lat, double lng, int radius) async {
+    final els = await _overpass(
+        '[out:json][timeout:30];(node["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);way["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng););out center tags 80;');
+    final out = <Map<String, Object>>[];
+    for (final e in els) {
+      final c = e['center'] as Map?;
+      final la = (e['lat'] ?? c?['lat']) as num?;
+      final lo = (e['lon'] ?? c?['lon']) as num?;
+      if (la == null || lo == null) continue;
+      final t = (e['tags'] as Map?) ?? {};
+      final n = (t['name:ar'] ?? t['name'] ?? t['name:fr'] ?? '') as String;
+      out.add(<String, Object>{
+        'name': n,
+        'lat': la.toDouble(),
+        'lng': lo.toDouble(),
+        'd': Geolocator.distanceBetween(lat, lng, la.toDouble(), lo.toDouble()),
+      });
+    }
+    out.sort((a, b) => (a['d'] as double).compareTo(b['d'] as double));
+    return out.take(40).toList();
   }
 }

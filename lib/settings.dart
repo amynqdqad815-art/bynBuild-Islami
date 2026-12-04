@@ -82,8 +82,11 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) async {
               await app.set('gps', v);
               if (v) {
+                await app.set('custom', false);
                 final e = await Svc.refreshLocation();
                 if (e != null) _snack(tr(e));
+              } else if (app.custom) {
+                await app.setLoc(app.cLat, app.cLng);
               } else {
                 await app.setWilaya(app.wilaya);
               }
@@ -99,7 +102,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 _snack(e == null ? tr('loc_ok') : tr(e));
               },
             )
-          else
+          else ...[
+            ListTile(
+              leading: const Icon(Icons.location_city, color: gold),
+              title: Text(tr('find_city')),
+              subtitle: Text(app.custom ? app.cName : '${tr('cur_loc')}: ${app.placeLabel}'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitySearchPage())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.holiday_village, color: gold),
+              title: Text(tr('pick_comm')),
+              subtitle: Text('${tr('comm_sub')}: ${fr ? wilayas[app.wilaya].fr : wilayas[app.wilaya].ar}'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CommunePage(w: app.wilaya))),
+            ),
             ListTile(
               title: Text(tr('city')),
               trailing: DropdownButton<int>(
@@ -110,6 +125,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
+          ],
           ListTile(
             title: Text(tr('method')),
             subtitle: DropdownButton<String>(
@@ -231,6 +247,169 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 30),
         ]),
       ),
+    );
+  }
+}
+
+class CitySearchPage extends StatefulWidget {
+  const CitySearchPage({super.key});
+  @override
+  State<CitySearchPage> createState() => _CitySearchPageState();
+}
+
+class _CitySearchPageState extends State<CitySearchPage> {
+  final tc = TextEditingController();
+  List<Map<String, Object>> res = [];
+  bool busy = false;
+  String? msg;
+
+  @override
+  void dispose() {
+    tc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    final q = tc.text.trim();
+    if (q.length < 2) return;
+    setState(() {
+      busy = true;
+      msg = null;
+    });
+    try {
+      final r = await Geo.search(q);
+      if (mounted) {
+        setState(() {
+          res = r;
+          if (r.isEmpty) msg = tr('no_res');
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => msg = tr('dl_fail'));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('find_city'))),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: TextField(
+            controller: tc,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _go(),
+            decoration: InputDecoration(
+              hintText: tr('find_hint'),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _go),
+            ),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(tr('net_need'), style: const TextStyle(fontSize: 12))),
+        if (busy) const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
+        if (msg != null) Padding(padding: const EdgeInsets.all(12), child: Text(msg!)),
+        Expanded(
+          child: ListView(children: [
+            for (final r in res)
+              ListTile(
+                leading: const Icon(Icons.location_city, color: gold),
+                title: Text(r['name'] as String),
+                subtitle: Text('${(r['lat'] as double).toStringAsFixed(3)}, ${(r['lng'] as double).toStringAsFixed(3)}'),
+                onTap: () async {
+                  await app.setCustom(r['name'] as String, r['lat'] as double, r['lng'] as double);
+                  if (mounted) Navigator.pop(context);
+                },
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class CommunePage extends StatefulWidget {
+  final int w;
+  const CommunePage({super.key, required this.w});
+  @override
+  State<CommunePage> createState() => _CommunePageState();
+}
+
+class _CommunePageState extends State<CommunePage> {
+  List<Map<String, Object>>? all;
+  bool err = false;
+  String q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      all = null;
+      err = false;
+    });
+    try {
+      final r = await Geo.communes(widget.w);
+      if (mounted) setState(() => all = r);
+    } catch (_) {
+      if (mounted) setState(() => err = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fr = app.lang == 'fr';
+    final wn = fr ? wilayas[widget.w].fr : wilayas[widget.w].ar;
+    final list = (all ?? []).where((e) => q.isEmpty || (e['name'] as String).toLowerCase().contains(q.toLowerCase())).toList();
+    return Scaffold(
+      appBar: AppBar(title: Text('${tr('pick_comm')} • $wn')),
+      body: err
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(tr('dl_fail'), textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _load, child: Text(tr('dl_btn'))),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CitySearchPage())), child: Text(tr('find_city'))),
+            ])))
+          : all == null
+              ? const Center(child: CircularProgressIndicator())
+              : Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                      onChanged: (v) => setState(() => q = v.trim()),
+                      decoration: InputDecoration(hintText: '${tr('filter')} (${all!.length})', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
+                    ),
+                  ),
+                  if (all!.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(children: [
+                        Text(tr('no_res'), textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        OutlinedButton(onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CitySearchPage())), child: Text(tr('find_city'))),
+                      ]),
+                    ),
+                  Expanded(
+                    child: ListView(children: [
+                      for (final e in list)
+                        ListTile(
+                          leading: const Icon(Icons.location_city, color: gold),
+                          title: Text(e['name'] as String),
+                          onTap: () async {
+                            await app.setCustom('${e['name']}، $wn', e['lat'] as double, e['lng'] as double);
+                            if (mounted) Navigator.pop(context);
+                          },
+                        ),
+                    ]),
+                  ),
+                ]),
     );
   }
 }
