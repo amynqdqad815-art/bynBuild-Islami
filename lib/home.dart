@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'core.dart';
 import 'settings.dart';
+import 'prayer_guide.dart';
 
 class SkyPainter extends CustomPainter {
   @override
@@ -185,6 +186,25 @@ class _HomePageState extends State<HomePage> {
                       ]),
                     ),
                 ]),
+              ),
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerGuidePage())),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: _box,
+                  child: Row(children: [
+                    const Text('🕌', style: TextStyle(fontSize: 32)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('learn'), style: const TextStyle(color: gold, fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(tr('learn_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_left, color: gold),
+                  ]),
+                ),
               ),
             ],
           ),

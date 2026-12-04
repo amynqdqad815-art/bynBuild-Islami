@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,8 @@ import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
+typedef Row_ = Map<String, Object?>;
 
 const gold = Color(0xFFD4AF37);
 const deepGreen = Color(0xFF0B3D2E);
@@ -85,6 +88,19 @@ const _ar = {
   'm_umm_al_qura': 'أم القرى (مكة المكرمة)', 'm_north_america': 'أمريكا الشمالية (ISNA)', 'm_dubai': 'دبي',
   'm_qatar': 'قطر', 'm_kuwait': 'الكويت', 'm_singapore': 'سنغافورة', 'm_turkey': 'تركيا (ديانت)',
   'm_tehran': 'طهران', 'm_moon_sighting_committee': 'لجنة رؤية الهلال',
+  'juz': 'الجزء', 'surahs': 'السور', 'juzs': 'الأجزاء', 'bookmarks': 'المفضلة',
+  'no_bm': 'لا توجد آيات محفوظة. اضغط على آية ثم اختر "حفظ في المفضلة".', 'page': 'صفحة',
+  'play_from': 'استماع من هذه الآية', 'bm_add': 'حفظ في المفضلة', 'bm_del': 'إزالة من المفضلة',
+  'copy': 'نسخ الآية', 'copied': 'تم النسخ', 'tafsir': 'التفسير الميسر', 'transl': 'الترجمة الفرنسية',
+  'tf_dl': 'سيتم تحميل هذا المحتوى مرة واحدة ليعمل بعدها بدون إنترنت. متابعة؟', 'yes': 'تحميل', 'cancel': 'إلغاء',
+  'mode_page': 'عرض المصحف (صفحات)', 'mode_verse': 'عرض آية بآية', 'bg': 'تغيير لون الخلفية',
+  'bigger': 'تكبير الخط', 'smaller': 'تصغير الخط', 'next_s': 'السورة التالية', 'prev_s': 'السورة السابقة',
+  'learn': 'تعليم الصلاة', 'learn_sub': 'الوضوء، الصلاة خطوة بخطوة، الركعات والأحكام', 'close': 'إغلاق',
+  'videos': 'مرئيات قرآنية', 'no_videos': 'لا توجد مقاطع فيديو مضمّنة في هذا الإصدار. ضع ملفات mp4 في assets/videos قبل البناء. ويمكنك البحث في يوتيوب:',
+  'yt': 'بحث في يوتيوب', 'offline': 'التلاوات بدون إنترنت', 'dl_all': 'تحميل كل السور', 'dl_stop': 'إيقاف التحميل',
+  'dl_surah': 'تحميل السورة للاستماع بدون إنترنت', 'del': 'حذف', 'ready_off': 'جاهزة بدون إنترنت',
+  'storage_note': 'السورة الواحدة تحتاج بضعة ميغابايت، والقرآن كاملاً لقارئ واحد قد يتجاوز 500 ميغابايت. يُفضّل التحميل عبر الواي فاي.',
+  'dl_ok': 'اكتمل التحميل ✓', 'off_badge': 'متاحة بدون إنترنت',
 };
 const _fr = {
   'app': 'Nour Al-Islam – Adhani', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -120,6 +136,19 @@ const _fr = {
   'm_egyptian': 'Autorité égyptienne', 'm_karachi': 'Université de Karachi', 'm_umm_al_qura': 'Umm al-Qura (La Mecque)',
   'm_north_america': 'Amérique du Nord (ISNA)', 'm_dubai': 'Dubaï', 'm_qatar': 'Qatar', 'm_kuwait': 'Koweït',
   'm_singapore': 'Singapour', 'm_turkey': 'Turquie (Diyanet)', 'm_tehran': 'Téhéran', 'm_moon_sighting_committee': 'Comité d’observation de la lune',
+  'juz': 'Juz', 'surahs': 'Sourates', 'juzs': 'Juz', 'bookmarks': 'Favoris',
+  'no_bm': 'Aucun verset enregistré. Touchez un verset puis « Ajouter aux favoris ».', 'page': 'Page',
+  'play_from': 'Écouter à partir de ce verset', 'bm_add': 'Ajouter aux favoris', 'bm_del': 'Retirer des favoris',
+  'copy': 'Copier le verset', 'copied': 'Copié', 'tafsir': 'Tafsir (arabe)', 'transl': 'Traduction française',
+  'tf_dl': 'Ce contenu sera téléchargé une seule fois puis fonctionnera sans internet. Continuer ?', 'yes': 'Télécharger', 'cancel': 'Annuler',
+  'mode_page': 'Affichage mushaf (pages)', 'mode_verse': 'Verset par verset', 'bg': 'Changer la couleur du fond',
+  'bigger': 'Agrandir le texte', 'smaller': 'Réduire le texte', 'next_s': 'Sourate suivante', 'prev_s': 'Sourate précédente',
+  'learn': 'Apprendre la prière', 'learn_sub': 'Ablutions, prière pas à pas, rak’as et règles', 'close': 'Fermer',
+  'videos': 'Vidéos coraniques', 'no_videos': 'Aucune vidéo incluse dans cette version. Placez des fichiers mp4 dans assets/videos avant la compilation. Vous pouvez aussi chercher sur YouTube :',
+  'yt': 'Chercher sur YouTube', 'offline': 'Récitations hors ligne', 'dl_all': 'Tout télécharger', 'dl_stop': 'Arrêter',
+  'dl_surah': 'Télécharger la sourate (hors ligne)', 'del': 'Supprimer', 'ready_off': 'Disponible hors ligne',
+  'storage_note': 'Une sourate prend quelques Mo, le Coran entier pour un récitateur peut dépasser 500 Mo. Préférez le Wi-Fi.',
+  'dl_ok': 'Téléchargement terminé ✓', 'off_badge': 'Disponible hors ligne',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -211,12 +240,22 @@ const wilayas = <Place>[
 class DB {
   static late Database db;
   static final Map<String, String> kv = {};
+  static Future<void> _mk(Database d) async {
+    await d.execute('DROP TABLE IF EXISTS surah');
+    await d.execute('DROP TABLE IF EXISTS ayah');
+    await d.execute('CREATE TABLE surah(n INTEGER PRIMARY KEY, name TEXT, en TEXT, cnt INTEGER, type TEXT)');
+    await d.execute('CREATE TABLE ayah(g INTEGER PRIMARY KEY, s INTEGER, n INTEGER, text TEXT, norm TEXT, juz INTEGER, page INTEGER)');
+    await d.execute('CREATE INDEX ix_ayah_s ON ayah(s, n)');
+    await d.execute('CREATE TABLE IF NOT EXISTS bookmark(g INTEGER PRIMARY KEY, s INTEGER, n INTEGER, ts INTEGER)');
+    await d.execute('CREATE TABLE IF NOT EXISTS tafsir(ed TEXT, g INTEGER, text TEXT, PRIMARY KEY(ed, g))');
+  }
+
   static Future<void> init() async {
-    db = await openDatabase('${await getDatabasesPath()}/nur.db', version: 1, onCreate: (d, v) async {
+    db = await openDatabase('${await getDatabasesPath()}/nur.db', version: 2, onCreate: (d, v) async {
       await d.execute('CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)');
-      await d.execute('CREATE TABLE surah(n INTEGER PRIMARY KEY, name TEXT, en TEXT, cnt INTEGER, type TEXT)');
-      await d.execute('CREATE TABLE ayah(g INTEGER PRIMARY KEY, s INTEGER, n INTEGER, text TEXT, norm TEXT)');
-      await d.execute('CREATE INDEX ix_ayah_s ON ayah(s, n)');
+      await _mk(d);
+    }, onUpgrade: (d, o, n) async {
+      await _mk(d);
     });
     for (final r in await db.query('kv')) {
       kv[r['k'] as String] = r['v'] as String;
@@ -515,10 +554,84 @@ class Quran {
           final w = text.split(' ');
           if (w.length > 4 && norm(w[0]) == 'بسم') text = w.sublist(4).join(' ');
         }
-        b.insert('ayah', {'g': a['number'], 's': sn, 'n': n, 'text': text, 'norm': norm(text)});
+        b.insert('ayah', {'g': a['number'], 's': sn, 'n': n, 'text': text, 'norm': norm(text), 'juz': a['juz'], 'page': a['page']});
       }
     }
     await b.commit(noResult: true);
     if (!await ready()) throw Exception('incomplete');
+  }
+
+  static Future<bool> editionReady(String ed) async =>
+      (Sqflite.firstIntValue(await DB.db.rawQuery('SELECT COUNT(*) FROM tafsir WHERE ed=?', [ed])) ?? 0) >= 6000;
+
+  static Future<void> downloadEdition(String ed) async {
+    final r = await http.get(Uri.parse('https://api.alquran.cloud/v1/quran/$ed')).timeout(const Duration(seconds: 120));
+    if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
+    final surahs = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['data'] as Map)['surahs'] as List;
+    final b = DB.db.batch();
+    b.delete('tafsir', where: 'ed=?', whereArgs: [ed]);
+    for (final s in surahs) {
+      for (final a in (s['ayahs'] as List)) {
+        b.insert('tafsir', {'ed': ed, 'g': a['number'], 'text': a['text']}, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    await b.commit(noResult: true);
+    if (!await editionReady(ed)) throw Exception('incomplete');
+  }
+}
+
+// ================= Offline recitations =================
+class Aud {
+  static String url(String rec, int g) => 'https://cdn.islamic.network/quran/audio/128/$rec/$g.mp3';
+
+  static Future<String> dir(String rec) async {
+    final d = Directory('${await getDatabasesPath()}/audio/$rec');
+    if (!await d.exists()) await d.create(recursive: true);
+    return d.path;
+  }
+
+  static bool has(String dir, int g) {
+    final f = File('$dir/$g.mp3');
+    return f.existsSync() && f.lengthSync() > 0;
+  }
+
+  static bool ready(String dir, int first, int cnt) {
+    for (int i = 0; i < cnt; i++) {
+      if (!has(dir, first + i)) return false;
+    }
+    return true;
+  }
+
+  static Future<void> downloadSurah(String rec, int first, int cnt,
+      {void Function(int done)? onProgress, bool Function()? cancelled}) async {
+    final d = await dir(rec);
+    int done = 0, next = 0;
+    Future<void> worker() async {
+      while (true) {
+        if (cancelled?.call() == true) return;
+        final i = next++;
+        if (i >= cnt) return;
+        final g = first + i;
+        if (!has(d, g)) {
+          final r = await http.get(Uri.parse(url(rec, g))).timeout(const Duration(seconds: 60));
+          if (r.statusCode != 200 || r.bodyBytes.isEmpty) throw Exception('http ${r.statusCode}');
+          final tmp = File('$d/$g.part');
+          await tmp.writeAsBytes(r.bodyBytes, flush: true);
+          await tmp.rename('$d/$g.mp3');
+        }
+        done++;
+        onProgress?.call(done);
+      }
+    }
+
+    await Future.wait([for (int k = 0; k < 3; k++) worker()]);
+  }
+
+  static Future<void> deleteSurah(String rec, int first, int cnt) async {
+    final d = await dir(rec);
+    for (int i = 0; i < cnt; i++) {
+      final f = File('$d/${first + i}.mp3');
+      if (f.existsSync()) await f.delete();
+    }
   }
 }

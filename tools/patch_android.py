@@ -10,7 +10,8 @@ perms = ['INTERNET', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOT
          'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'WAKE_LOCK']
 add = ''.join('    <uses-permission android:name="android.permission.%s"/>\n' % p
               for p in perms if 'android.permission.%s"' % p not in m)
-m = m.replace('<application', add + '    <application', 1)
+q = '' if '<queries>' in m else '    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n'
+m = m.replace('<application', add + q + '    <application', 1)
 m = re.sub(r'android:label="[^"]*"', 'android:label="نور الإسلام – أذاني"', m, count=1)
 if 'ScheduledNotificationReceiver' not in m:
     rec = '''

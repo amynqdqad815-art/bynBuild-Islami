@@ -16,6 +16,17 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - name: Download Quran font (optional)
+        run: |
+          mkdir -p assets/fonts
+          F=assets/fonts/AmiriQuran-Regular.ttf
+          curl -fL --retry 3 -o $F https://github.com/google/fonts/raw/main/ofl/amiriquran/AmiriQuran-Regular.ttf || curl -fL --retry 3 -o $F https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || true
+          if [ -s $F ] && ! head -c 1 $F | grep -q "<"; then
+            printf '\n  fonts:\n    - family: AmiriQuran\n      fonts:\n        - asset: assets/fonts/AmiriQuran-Regular.ttf\n' >> pubspec.yaml
+            echo "font added"
+          else
+            echo "font not available, using system font"; rm -rf assets/fonts
+          fi
       - name: Generate Android platform
         run: flutter create --platforms=android --project-name nur_islam --org com.nurislam.adhani .
       - run: rm -rf test
