@@ -190,7 +190,7 @@ String hijriStr(DateTime d) {
 class Ev {
   final int m, d;
   final String ar, fr;
-  const Ev(this.m, this.d, this.ar, this.fr);
+  const Ev(this.d, this.m, this.ar, this.fr); // (اليوم، الشهر)
   String get name => app.lang == 'fr' ? fr : ar;
 }
 
@@ -285,7 +285,7 @@ class AppState extends ChangeNotifier {
   double get lng => DB.getd('lng', 3.06);
   String get method => DB.get('method', 'algeria');
   bool get hanafi => DB.getb('hanafi');
-  int get hAdj => DB.geti('hadj', 0);
+  int get hAdj => DB.geti('hadj', -1);
   String get muezzin => DB.get('muezzin', '');
   int get preMin => DB.geti('pre', 10);
   bool get events => DB.getb('events', true);
