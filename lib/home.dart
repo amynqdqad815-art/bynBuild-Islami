@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'core.dart';
 import 'settings.dart';
 import 'prayer_guide.dart';
+import 'quran.dart';
 
 class SkyPainter extends CustomPainter {
   @override
@@ -60,10 +61,15 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   Timer? _t;
+  Future<Row_?>? _ayah;
+  String _evKey = '';
+  Ev? _evBest;
+  DateTime? _evDate;
 
   @override
   void initState() {
     super.initState();
+    _ayah = _loadAyah();
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -75,15 +81,162 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  Future<Row_?> _loadAyah() async {
+    try {
+      if (!await Quran.ready()) return null;
+      final now = DateTime.now();
+      final doy = now.difference(DateTime(now.year)).inDays;
+      final g = (doy * 37 + now.year * 11) % 6236 + 1;
+      final r = await DB.db.rawQuery(
+          'SELECT a.g AS g, a.s AS s, a.n AS n, a.text AS text, s.name AS name, s.en AS en, s.cnt AS cnt, s.type AS type FROM ayah a JOIN surah s ON s.n = a.s WHERE a.g = ?',
+          [g]);
+      return r.isEmpty ? null : r.first;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _calcEv(DateTime today) {
+    final k = '${today.year}-${today.month}-${today.day}-${app.hAdj}';
+    if (k == _evKey) return;
+    _evKey = k;
+    _evBest = null;
+    _evDate = null;
+    for (final e in evs) {
+      final d = Svc.eventDate(e, today, 400);
+      if (d != null && (_evDate == null || d.isBefore(_evDate!))) {
+        _evBest = e;
+        _evDate = d;
+      }
+    }
+  }
+
+  Widget _eventCard(DateTime now, List<DateTime> td) {
+    final today = DateTime(now.year, now.month, now.day);
+    final h = hijriOf(today);
+    _calcEv(today);
+    if (h[1] == 9) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: _box,
+        child: Column(children: [
+          Text(tr('ram_mub'), style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(tr('ram_day').replaceAll('{n}', '${h[2]}'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          const SizedBox(height: 10),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+            Column(children: [
+              Text(tr('imsak'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(hm(td[0]), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+            ]),
+            Column(children: [
+              Text(tr('iftar'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(hm(td[4]), style: const TextStyle(color: gold, fontSize: 24, fontWeight: FontWeight.bold)),
+            ]),
+          ]),
+        ]),
+      );
+    }
+    if (_evBest == null || _evDate == null) return const SizedBox.shrink();
+    final d = _evDate!.difference(today).inDays;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _box,
+      child: Row(children: [
+        const Icon(Icons.nightlight_round, color: gold, size: 30),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_evBest!.name, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(hijriStr(_evDate!), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          ]),
+        ),
+        Text(d == 0 ? tr('today') : (d == 1 ? tr('tomorrow') : tr('in_days').replaceAll('{n}', '$d')),
+            style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 15)),
+      ]),
+    );
+  }
+
+  Widget _ayahCard() => FutureBuilder<Row_?>(
+        future: _ayah,
+        builder: (context, snap) {
+          final r = snap.data;
+          if (r == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SurahPage(
+                    s: <String, Object?>{'n': r['s'], 'name': r['name'], 'en': r['en'], 'cnt': r['cnt'], 'type': r['type']},
+                    start: r['n'] as int,
+                  ),
+                ),
+              ),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: _box,
+                child: Column(children: [
+                  Text(tr('ayah_day'), style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 14)),
+                  const SizedBox(height: 8),
+                  Text(r['text'] as String,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontFamily: qFont, fontSize: 22, height: 2, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  Text('${app.lang == 'fr' ? r['en'] : r['name']} • ${nn(r['n'] as int)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ]),
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _nightCard(DateTime now, List<DateTime> td) {
+    final y = Svc.day(DateTime(now.year, now.month, now.day - 1));
+    final tm = Svc.day(DateTime(now.year, now.month, now.day + 1));
+    final DateTime start, end;
+    if (now.isBefore(td[0])) {
+      start = y[4];
+      end = td[0];
+    } else {
+      start = td[4];
+      end = tm[0];
+    }
+    final len = end.difference(start);
+    final mid = start.add(Duration(microseconds: len.inMicroseconds ~/ 2));
+    final third = end.subtract(Duration(microseconds: len.inMicroseconds ~/ 3));
+    Widget col(String t, DateTime v) => Column(children: [
+          Text(t, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          Text(hm(v), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
+        ]);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+        col(tr('night_mid'), mid),
+        Container(width: 1, height: 36, color: gold.withOpacity(.4)),
+        col(tr('night_third'), third),
+      ]),
+    );
+  }
+
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _refresh() async {
     if (!app.gps) {
+      setState(() => _ayah = _loadAyah());
       _snack(tr('gps_manual'));
       return;
     }
     final e = await Svc.refreshLocation();
-    if (mounted) _snack(e == null ? tr('loc_ok') : tr(e));
+    if (mounted) {
+      setState(() => _ayah = _loadAyah());
+      _snack(e == null ? tr('loc_ok') : tr(e));
+    }
   }
 
   BoxDecoration get _box => BoxDecoration(
@@ -187,6 +340,11 @@ class _HomePageState extends State<HomePage> {
                     ),
                 ]),
               ),
+              const SizedBox(height: 14),
+              _eventCard(now, td),
+              _ayahCard(),
+              const SizedBox(height: 14),
+              _nightCard(now, td),
               const SizedBox(height: 14),
               GestureDetector(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerGuidePage())),

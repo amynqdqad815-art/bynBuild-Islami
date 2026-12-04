@@ -21,6 +21,7 @@ ThemeData buildTheme(bool dark) {
   ).copyWith(secondary: gold);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Tajawal',
     colorScheme: cs,
     scaffoldBackgroundColor: dark ? const Color(0xFF06241B) : const Color(0xFFF6F3E9),
     appBarTheme: AppBarTheme(

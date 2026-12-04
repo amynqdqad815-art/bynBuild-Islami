@@ -101,6 +101,9 @@ const _ar = {
   'dl_surah': 'تحميل السورة للاستماع بدون إنترنت', 'del': 'حذف', 'ready_off': 'جاهزة بدون إنترنت',
   'storage_note': 'السورة الواحدة تحتاج بضعة ميغابايت، والقرآن كاملاً لقارئ واحد قد يتجاوز 500 ميغابايت. يُفضّل التحميل عبر الواي فاي.',
   'dl_ok': 'اكتمل التحميل ✓', 'off_badge': 'متاحة بدون إنترنت',
+  'ayah_day': 'آية اليوم', 'ram_mub': 'رمضان مبارك 🌙', 'imsak': 'الإمساك (الفجر)', 'iftar': 'الإفطار (المغرب)',
+  'ram_day': 'اليوم {n} من رمضان', 'in_days': 'بعد {n} يوم', 'night_mid': 'منتصف الليل', 'night_third': 'الثلث الأخير من الليل',
+  'night': 'الليل', 'about': 'حول التطبيق', 'about_t': 'تطبيق إسلامي متكامل: مواقيت الصلاة والأذان والقرآن الكريم والقبلة والأذكار والتقويم وتعليم الصلاة.',
 };
 const _fr = {
   'app': 'Nour Al-Islam – Adhani', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -149,6 +152,9 @@ const _fr = {
   'dl_surah': 'Télécharger la sourate (hors ligne)', 'del': 'Supprimer', 'ready_off': 'Disponible hors ligne',
   'storage_note': 'Une sourate prend quelques Mo, le Coran entier pour un récitateur peut dépasser 500 Mo. Préférez le Wi-Fi.',
   'dl_ok': 'Téléchargement terminé ✓', 'off_badge': 'Disponible hors ligne',
+  'ayah_day': 'Verset du jour', 'ram_mub': 'Ramadan Moubarak 🌙', 'imsak': 'Imsak (Fajr)', 'iftar': 'Iftar (Maghrib)',
+  'ram_day': 'Jour {n} du Ramadan', 'in_days': 'dans {n} j', 'night_mid': 'Milieu de la nuit', 'night_third': 'Dernier tiers de la nuit',
+  'night': 'Nuit', 'about': 'À propos', 'about_t': 'Application islamique complète : horaires de prière, adhan, Coran, Qibla, invocations, calendrier et apprentissage de la prière.',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 

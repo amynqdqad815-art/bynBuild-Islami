@@ -216,6 +216,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (mounted) setState(() => dl = false);
                   },
           ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.info_outline, color: gold),
+            title: Text(tr('about')),
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: tr('app'),
+              applicationVersion: '1.1',
+              applicationIcon: const Text('🕌', style: TextStyle(fontSize: 36)),
+              children: [Text(tr('about_t'))],
+            ),
+          ),
           const SizedBox(height: 30),
         ]),
       ),

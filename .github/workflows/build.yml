@@ -16,17 +16,20 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
-      - name: Download Quran font (optional)
+      - name: Download fonts (optional)
         run: |
           mkdir -p assets/fonts
-          F=assets/fonts/AmiriQuran-Regular.ttf
-          curl -fL --retry 3 -o $F https://github.com/google/fonts/raw/main/ofl/amiriquran/AmiriQuran-Regular.ttf || curl -fL --retry 3 -o $F https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || true
-          if [ -s $F ] && ! head -c 1 $F | grep -q "<"; then
-            printf '\n  fonts:\n    - family: AmiriQuran\n      fonts:\n        - asset: assets/fonts/AmiriQuran-Regular.ttf\n' >> pubspec.yaml
-            echo "font added"
-          else
-            echo "font not available, using system font"; rm -rf assets/fonts
+          dl() {
+            curl -fL --retry 3 -o "assets/fonts/$1" "https://github.com/google/fonts/raw/main/ofl/$2/$1" || curl -fL --retry 3 -o "assets/fonts/$1" "https://raw.githubusercontent.com/google/fonts/main/ofl/$2/$1" || true
+            if [ -s "assets/fonts/$1" ] && ! head -c 1 "assets/fonts/$1" | grep -q "<"; then return 0; else rm -f "assets/fonts/$1"; return 1; fi
+          }
+          FONTS=""
+          if dl AmiriQuran-Regular.ttf amiriquran; then FONTS="$FONTS\n    - family: AmiriQuran\n      fonts:\n        - asset: assets/fonts/AmiriQuran-Regular.ttf"; fi
+          if dl Tajawal-Regular.ttf tajawal; then
+            FONTS="$FONTS\n    - family: Tajawal\n      fonts:\n        - asset: assets/fonts/Tajawal-Regular.ttf"
+            if dl Tajawal-Bold.ttf tajawal; then FONTS="$FONTS\n        - asset: assets/fonts/Tajawal-Bold.ttf\n          weight: 700"; fi
           fi
+          if [ -n "$FONTS" ]; then printf "\n  fonts:$FONTS\n" >> pubspec.yaml; echo "fonts added"; else echo "no fonts, using system fonts"; fi
       - name: Generate Android platform
         run: flutter create --platforms=android --project-name nur_islam --org com.nurislam.adhani .
       - run: rm -rf test
