@@ -7,6 +7,8 @@ import 'qibla.dart';
 import 'adhkar.dart';
 import 'calendar.dart';
 import 'adhan_screen.dart';
+import 'onboarding.dart';
+import 'update.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
@@ -32,22 +34,35 @@ Future<void> main() async {
   runApp(const NurApp());
 }
 
-ThemeData buildTheme(bool dark) {
-  final cs = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF0B6B4F),
-    brightness: dark ? Brightness.dark : Brightness.light,
-  ).copyWith(secondary: gold);
+ThemeData buildTheme(String name) {
+  final dark = name != 'light';
+  Color scaffold, card, bar;
+  ColorScheme cs;
+  if (name == 'dark') {
+    scaffold = const Color(0xFF0E0F12);
+    card = const Color(0xFF1A1C21);
+    bar = const Color(0xFF15171B);
+    cs = ColorScheme.fromSeed(seedColor: const Color(0xFFB8963A), brightness: Brightness.dark).copyWith(primary: gold, onPrimary: Colors.black, secondary: gold);
+  } else if (name == 'light') {
+    scaffold = const Color(0xFFF7F5EE);
+    card = Colors.white;
+    bar = const Color(0xFF0B6B4F);
+    cs = ColorScheme.fromSeed(seedColor: const Color(0xFF0B6B4F), brightness: Brightness.light).copyWith(secondary: gold);
+  } else {
+    scaffold = const Color(0xFF06241B);
+    card = const Color(0xFF0E3A2D);
+    bar = deepGreen;
+    cs = ColorScheme.fromSeed(seedColor: const Color(0xFF0B6B4F), brightness: Brightness.dark).copyWith(secondary: gold);
+  }
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Tajawal',
     colorScheme: cs,
-    scaffoldBackgroundColor: dark ? const Color(0xFF06241B) : const Color(0xFFF6F3E9),
-    appBarTheme: AppBarTheme(
-      backgroundColor: dark ? deepGreen : const Color(0xFF0B6B4F),
-      foregroundColor: Colors.white,
-    ),
+    brightness: dark ? Brightness.dark : Brightness.light,
+    scaffoldBackgroundColor: scaffold,
+    appBarTheme: AppBarTheme(backgroundColor: bar, foregroundColor: Colors.white),
     cardTheme: CardTheme(
-      color: dark ? const Color(0xFF0E3A2D) : Colors.white,
+      color: card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: gold.withOpacity(.35))),
     ),
   );
@@ -69,9 +84,8 @@ class NurApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          theme: buildTheme(false),
-          darkTheme: buildTheme(true),
-          themeMode: app.dark ? ThemeMode.dark : ThemeMode.light,
+          theme: buildTheme(app.theme),
+          themeMode: ThemeMode.light,
           home: const Splash(),
         ),
       );
@@ -91,11 +105,24 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     super.initState();
     Future.delayed(const Duration(milliseconds: 2300), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (_, __, ___) => const Shell(),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-      ));
+      void goShell() {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, __, ___) => const Shell(),
+          transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+        ));
+      }
+
+      if (DB.getb('onboarded')) {
+        goShell();
+      } else {
+        Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, __, ___) => OnboardingPage(onDone: goShell),
+          transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+        ));
+      }
     });
   }
 
@@ -110,7 +137,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     final fade = CurvedAnimation(parent: c, curve: Curves.easeOut);
     return Scaffold(
       body: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: SkyPainter())),
+        Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
         Center(
           child: FadeTransition(
             opacity: fade,
@@ -169,8 +196,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Quran.fromAsset();
     final d = await Notif.p.getNotificationAppLaunchDetails();
     if (d != null && d.didNotificationLaunchApp) openAdhanFromPayload(d.notificationResponse?.payload);
-    if (app.gps) await Svc.refreshLocation();
+    if (app.gps) await Svc.refreshLocation(ask: false);
     await Notif.reschedule();
+    await Future.delayed(const Duration(seconds: 3));
+    if (mounted) Upd.checkAndPrompt(context);
   }
 
   @override
@@ -192,11 +221,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         selectedIndex: i,
         onDestinationSelected: (v) => setState(() => i = v),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_rounded), label: tr('home')),
-          NavigationDestination(icon: const Icon(Icons.menu_book_rounded), label: tr('quran')),
-          NavigationDestination(icon: const Icon(Icons.explore_rounded), label: tr('qibla')),
-          NavigationDestination(icon: const Icon(Icons.auto_awesome), label: tr('adhkar')),
-          NavigationDestination(icon: const Icon(Icons.calendar_month_rounded), label: tr('calendar')),
+          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: tr('home')),
+          NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book_rounded), label: tr('quran')),
+          NavigationDestination(icon: const Icon(Icons.explore_outlined), selectedIcon: const Icon(Icons.explore), label: tr('qibla')),
+          NavigationDestination(icon: const Icon(Icons.auto_awesome_outlined), selectedIcon: const Icon(Icons.auto_awesome), label: tr('adhkar')),
+          NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month_rounded), label: tr('calendar')),
         ],
       ),
     );

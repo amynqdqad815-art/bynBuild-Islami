@@ -137,6 +137,13 @@ const _ar = {
   'khatma': 'ختمة القرآن', 'kh_choose': 'اختر مدة الختمة', 'kh_days': 'يوماً', 'kh_today': 'ورد اليوم', 'kh_pages': 'من الصفحة {a} إلى {b}', 'kh_cur': 'وصلت إلى الصفحة',
   'kh_left': 'باقي {n} يوماً', 'kh_ok': 'أنجزت ورد اليوم ✓', 'kh_remain': 'باقي {n} صفحة لورد اليوم', 'kh_cont': 'متابعة القراءة', 'kh_reset': 'إلغاء الخطة', 'kh_need': 'حمّل المصحف أولاً من تبويب القرآن.',
   'kh_done': 'ما شاء الله، أتممت الختمة 🎉', 'of604': 'من 604',
+  'upd_title': 'يتوفر تحديث جديد', 'upd_body': 'صدر إصدار جديد من صلاتي.', 'upd_now': 'تحديث الآن', 'later': 'لاحقاً',
+  'upd_check': 'التحقق من التحديثات', 'upd_latest': 'أنت على آخر إصدار ✓', 'upd_fail': 'تعذّر التحقق من التحديث', 'version': 'الإصدار',
+  'ob_title': 'مرحباً بك في صلاتي', 'ob_loc': 'لحساب مواقيت الصلاة واتجاه القبلة بدقة نحتاج إلى معرفة موقعك. يبقى موقعك على هاتفك ولا يُرسل لأي جهة.',
+  'ob_enable': 'تفعيل الموقع', 'ob_manual': 'اختيار الولاية يدوياً', 'ob_ok': 'تم تحديد موقعك ✓', 'ob_denied': 'لم يُسمح بالموقع، اختر ولايتك يدوياً.',
+  'ob_start': 'ابدأ', 'ob_skip': 'لاحقاً', 'ob_pick': 'اختر ولايتك',
+  'theme': 'مظهر التطبيق', 'th_green': 'أخضر', 'th_dark': 'داكن', 'th_light': 'أبيض',
+  'pose_auto': 'تشغيل تلقائي', 'pose_stop': 'إيقاف التشغيل', 'pose_note': 'رسم توضيحي للأوضاع',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -212,6 +219,13 @@ const _fr = {
   'khatma': 'Khatma du Coran', 'kh_choose': 'Choisissez la durée de la khatma', 'kh_days': 'jours', 'kh_today': 'Wird du jour', 'kh_pages': 'de la page {a} à la page {b}', 'kh_cur': 'Vous êtes à la page',
   'kh_left': '{n} jours restants', 'kh_ok': 'Wird du jour accompli ✓', 'kh_remain': '{n} pages restantes pour aujourd’hui', 'kh_cont': 'Reprendre la lecture', 'kh_reset': 'Annuler le plan', 'kh_need': 'Téléchargez d’abord le Coran depuis l’onglet Coran.',
   'kh_done': 'Mashallah, vous avez terminé la khatma 🎉', 'of604': 'sur 604',
+  'upd_title': 'Mise à jour disponible', 'upd_body': 'Une nouvelle version de Salati est disponible.', 'upd_now': 'Mettre à jour', 'later': 'Plus tard',
+  'upd_check': 'Vérifier les mises à jour', 'upd_latest': 'Vous avez la dernière version ✓', 'upd_fail': 'Impossible de vérifier la mise à jour', 'version': 'Version',
+  'ob_title': 'Bienvenue sur Salati', 'ob_loc': 'Pour calculer précisément les horaires de prière et la direction de la Qibla, nous avons besoin de votre position. Elle reste sur votre téléphone et n’est envoyée à personne.',
+  'ob_enable': 'Activer la localisation', 'ob_manual': 'Choisir la wilaya manuellement', 'ob_ok': 'Position détectée ✓', 'ob_denied': 'Localisation refusée, choisissez votre wilaya.',
+  'ob_start': 'Commencer', 'ob_skip': 'Plus tard', 'ob_pick': 'Choisissez votre wilaya',
+  'theme': 'Thème de l’application', 'th_green': 'Vert', 'th_dark': 'Sombre', 'th_light': 'Blanc',
+  'pose_auto': 'Lecture automatique', 'pose_stop': 'Arrêter', 'pose_note': 'Illustration des postures',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -341,7 +355,8 @@ final app = AppState();
 
 class AppState extends ChangeNotifier {
   String get lang => DB.get('lang', 'ar');
-  bool get dark => DB.getb('dark', true);
+  String get theme => DB.get('theme', DB.getb('dark', true) ? 'green' : 'light');
+  bool get dark => theme != 'light';
   bool get gps => DB.getb('gps', true);
   int get wilaya => DB.geti('wilaya', 15);
   double get lat => DB.getd('lat', 36.75);
@@ -475,11 +490,14 @@ class Svc {
   }
 
   /// يرجع null عند النجاح أو مفتاح رسالة الخطأ
-  static Future<String?> refreshLocation() async {
+  static Future<String?> refreshLocation({bool ask = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return 'gps_off';
       var p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied) {
+        if (!ask) return 'perm';
+        p = await Geolocator.requestPermission();
+      }
       if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return 'perm';
       final pos = await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.low, timeLimit: const Duration(seconds: 20));
@@ -972,27 +990,5 @@ class Geo {
     }
     out.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
     return out;
-  }
-
-  static Future<List<Map<String, Object>>> mosques(double lat, double lng, int radius) async {
-    final els = await _overpass(
-        '[out:json][timeout:30];(node["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);way["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng););out center tags 80;');
-    final out = <Map<String, Object>>[];
-    for (final e in els) {
-      final c = e['center'] as Map?;
-      final la = (e['lat'] ?? c?['lat']) as num?;
-      final lo = (e['lon'] ?? c?['lon']) as num?;
-      if (la == null || lo == null) continue;
-      final t = (e['tags'] as Map?) ?? {};
-      final n = (t['name:ar'] ?? t['name'] ?? t['name:fr'] ?? '') as String;
-      out.add(<String, Object>{
-        'name': n,
-        'lat': la.toDouble(),
-        'lng': lo.toDouble(),
-        'd': Geolocator.distanceBetween(lat, lng, la.toDouble(), lo.toDouble()),
-      });
-    }
-    out.sort((a, b) => (a['d'] as double).compareTo(b['d'] as double));
-    return out.take(40).toList();
   }
 }

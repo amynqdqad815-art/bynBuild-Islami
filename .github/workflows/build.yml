@@ -5,6 +5,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,6 +41,10 @@ jobs:
             python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['data']['surahs'])==114; print('ok', sys.argv[1])" "$f" || rm -f "$f"
           done
           ls -la assets/quran
+      - name: Inject repo info for update check
+        run: |
+          printf "const repoSlug = '%s';\nconst buildNumber = %s;\n" "$GITHUB_REPOSITORY" "${{ github.run_number }}" > lib/repo.dart
+          cat lib/repo.dart
       - name: Generate Android platform
         run: flutter create --platforms=android --project-name nur_islam --org com.nurislam.adhani .
       - run: rm -rf test
@@ -50,3 +56,8 @@ jobs:
         with:
           name: nur-islam-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Salati v${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk

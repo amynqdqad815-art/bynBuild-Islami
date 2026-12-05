@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'core.dart';
 import 'reminders_page.dart';
+import 'update.dart';
+import 'repo.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -75,7 +77,27 @@ class _SettingsPageState extends State<SettingsPage> {
               onSelectionChanged: (s) => app.set('lang', s.first, resched: true),
             ),
           ),
-          SwitchListTile(title: Text(tr('dark')), value: app.dark, onChanged: (v) => app.set('dark', v)),
+          ListTile(
+            title: Text(tr('theme')),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(spacing: 8, children: [
+                for (final t in const ['green', 'dark', 'light'])
+                  ChoiceChip(
+                    avatar: CircleAvatar(radius: 9, backgroundColor: t == 'green' ? const Color(0xFF0B3D2E) : (t == 'dark' ? const Color(0xFF15171B) : Colors.white)),
+                    label: Text(tr('th_$t')),
+                    selected: app.theme == t,
+                    onSelected: (_) => app.set('theme', t),
+                  ),
+              ]),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.system_update, color: gold),
+            title: Text(tr('upd_check')),
+            subtitle: Text('${tr('version')} 1.3 ($buildNumber)'),
+            onTap: () => Upd.checkAndPrompt(context, manual: true),
+          ),
           _sec(tr('sec_loc')),
           SwitchListTile(
             title: Text(tr('use_gps')),
@@ -282,7 +304,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: tr('app'),
-              applicationVersion: '1.2',
+              applicationVersion: '1.3 ($buildNumber)',
               applicationIcon: const Text('🕌', style: TextStyle(fontSize: 36)),
               children: [Text(tr('about_t'))],
             ),

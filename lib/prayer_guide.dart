@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'core.dart';
 
@@ -121,6 +122,131 @@ const rules = [
   ]],
 ];
 
+// ================= رسم متحرك لأوضاع الصلاة =================
+// الترتيب: رأس، رقبة، كتف، مرفق، يد، حوض، ركبة، كعب، أصابع القدم  (x,y لكل نقطة بين 0 و1، الاتجاه نحو اليمين)
+const _poses = <String, List<double>>{
+  'qiyam': [.50, .22, .50, .29, .50, .31, .57, .43, .52, .38, .50, .55, .50, .73, .50, .88, .58, .90],
+  'takbir': [.50, .22, .50, .29, .50, .31, .58, .40, .55, .29, .50, .55, .50, .73, .50, .88, .58, .90],
+  'rise': [.50, .22, .50, .29, .50, .31, .51, .45, .51, .56, .50, .55, .50, .73, .50, .88, .58, .90],
+  'ruku': [.74, .50, .66, .50, .64, .51, .53, .61, .41, .71, .40, .52, .40, .71, .40, .88, .48, .90],
+  'sujud': [.70, .84, .63, .77, .60, .75, .67, .82, .80, .89, .36, .64, .46, .86, .24, .88, .20, .90],
+  'julus': [.31, .43, .31, .50, .31, .52, .38, .63, .47, .76, .30, .74, .52, .84, .26, .88, .22, .90],
+};
+const _poseAr = {'qiyam': 'القيام', 'takbir': 'رفع اليدين', 'rise': 'الاعتدال', 'ruku': 'الركوع', 'sujud': 'السجود', 'julus': 'الجلوس'};
+const _poseFr = {'qiyam': 'Debout', 'takbir': 'Mains levées', 'rise': 'Redressement', 'ruku': 'Ruku’', 'sujud': 'Sujud', 'julus': 'Assis'};
+
+String poseOf(PStep s) {
+  final a = s.ar;
+  if (a.contains('تكبيرة')) return 'takbir';
+  if (a.contains('الركوع') && !a.contains('الرفع')) return 'ruku';
+  if (a.contains('الرفع')) return 'rise';
+  if (a.contains('السجدة')) return 'sujud';
+  if (a.contains('الجلوس') || a.contains('التشهد') || a.contains('الإبراهيمية') || a.contains('قبل السلام') || a.contains('التسليم')) return 'julus';
+  return 'qiyam';
+}
+
+class PosePainter extends CustomPainter {
+  final List<double> k;
+  PosePainter(this.k);
+
+  Offset _p(int i, Size s) => Offset(k[i * 2] * s.width, k[i * 2 + 1] * s.height);
+
+  @override
+  void paint(Canvas c, Size s) {
+    final h = s.height;
+    // الأرض والسجادة
+    final ground = h * .915;
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .08, ground - 2, s.width * .84, 10), const Radius.circular(5)), Paint()..color = gold.withOpacity(.55));
+    c.drawLine(Offset(0, ground + 10), Offset(s.width, ground + 10), Paint()..color = Colors.white24..strokeWidth = 1.5);
+
+    final cloth = Paint()..color = const Color(0xFFF5F1E3)..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    final skin = Paint()..color = const Color(0xFFE8C9A0)..style = PaintingStyle.stroke..strokeCap = StrokeCap.round;
+    final head = _p(0, s), neck = _p(1, s), sh = _p(2, s), el = _p(3, s), hand = _p(4, s);
+    final hip = _p(5, s), kn = _p(6, s), an = _p(7, s), toe = _p(8, s);
+
+    // الساق
+    final leg = Path()..moveTo(hip.dx, hip.dy)..lineTo(kn.dx, kn.dy)..lineTo(an.dx, an.dy)..lineTo(toe.dx, toe.dy);
+    c.drawPath(leg, cloth..strokeWidth = h * .055);
+    // الجذع
+    c.drawLine(hip, neck, cloth..strokeWidth = h * .085);
+    // الذراع
+    final arm = Path()..moveTo(sh.dx, sh.dy)..lineTo(el.dx, el.dy)..lineTo(hand.dx, hand.dy);
+    c.drawPath(arm, Paint()..color = const Color(0xFFD9D4C0)..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..strokeWidth = h * .04);
+    c.drawCircle(hand, h * .02, skin..style = PaintingStyle.fill);
+    // الرأس مع طاقية ذهبية
+    final r = h * .062;
+    c.drawCircle(head, r, Paint()..color = const Color(0xFFE8C9A0));
+    c.drawArc(Rect.fromCircle(center: head, radius: r), 3.55, 2.4, true, Paint()..color = gold);
+  }
+
+  @override
+  bool shouldRepaint(covariant PosePainter o) => true;
+}
+
+class PostureView extends StatefulWidget {
+  final String pose;
+  const PostureView({super.key, required this.pose});
+  @override
+  State<PostureView> createState() => _PostureViewState();
+}
+
+class _PostureViewState extends State<PostureView> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  late List<double> from = _poses[widget.pose]!;
+  late List<double> to = from;
+
+  List<double> _cur() {
+    final t = Curves.easeInOut.transform(c.value);
+    return [for (int i = 0; i < from.length; i++) from[i] + (to[i] - from[i]) * t];
+  }
+
+  @override
+  void didUpdateWidget(covariant PostureView old) {
+    super.didUpdateWidget(old);
+    if (old.pose != widget.pose) {
+      from = _cur();
+      to = _poses[widget.pose]!;
+      c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fr = app.lang == 'fr';
+    return Container(
+      height: 190,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B3D2E), Color(0xFF14594A)]),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: gold.withOpacity(.6)),
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: AnimatedBuilder(animation: c, builder: (_, __) => CustomPaint(painter: PosePainter(_cur())))),
+        Positioned(
+          top: 8,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+              decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(14), border: Border.all(color: gold.withOpacity(.6))),
+              child: Text(fr ? _poseFr[widget.pose]! : _poseAr[widget.pose]!, style: const TextStyle(color: gold, fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+        Positioned(right: 10, bottom: 6, child: Text('🕋 ➜', style: const TextStyle(fontSize: 13, color: Colors.white70))),
+      ]),
+    );
+  }
+}
+
 class PrayerGuidePage extends StatelessWidget {
   const PrayerGuidePage({super.key});
   @override
@@ -179,11 +305,32 @@ class _GuidedTabState extends State<_GuidedTab> {
   int sel = 0, step = 0;
   late List<PStep> steps = buildSteps(prayers[0][1] as int);
   final pc = PageController();
+  Timer? _auto;
+  bool autoOn = false;
 
   @override
   void dispose() {
+    _auto?.cancel();
     pc.dispose();
     super.dispose();
+  }
+
+  void _toggleAuto() {
+    if (autoOn) {
+      _auto?.cancel();
+      setState(() => autoOn = false);
+      return;
+    }
+    setState(() => autoOn = true);
+    _auto = Timer.periodic(const Duration(seconds: 4), (t) {
+      if (!mounted) return;
+      if (step < steps.length - 1) {
+        pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+      } else {
+        t.cancel();
+        setState(() => autoOn = false);
+      }
+    });
   }
 
   @override
@@ -213,8 +360,14 @@ class _GuidedTabState extends State<_GuidedTab> {
           Text('${step + 1} / ${steps.length}', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
           const SizedBox(width: 10),
           Expanded(child: LinearProgressIndicator(value: (step + 1) / steps.length, color: gold, backgroundColor: gold.withOpacity(.2))),
+          IconButton(
+            tooltip: autoOn ? tr('pose_stop') : tr('pose_auto'),
+            icon: Icon(autoOn ? Icons.pause_circle_filled : Icons.play_circle_fill, color: gold, size: 32),
+            onPressed: _toggleAuto,
+          ),
         ]),
       ),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: PostureView(pose: poseOf(steps[step]))),
       Expanded(
         child: PageView.builder(
           controller: pc,
@@ -225,8 +378,7 @@ class _GuidedTabState extends State<_GuidedTab> {
             return ListView(padding: const EdgeInsets.all(16), children: [
               if (s.rak > 0)
                 Center(child: Chip(label: Text(fr ? 'Rak’a ${s.rak} sur $n' : 'الركعة ${s.rak} من $n'), backgroundColor: gold.withOpacity(.25))),
-              Center(child: Text(s.emoji, style: const TextStyle(fontSize: 64))),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Center(child: Text(fr ? s.fr : s.ar, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: gold))),
               const SizedBox(height: 10),
               Text(fr ? s.howFr : s.how, style: const TextStyle(fontSize: 16, height: 1.7)),

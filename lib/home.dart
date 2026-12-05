@@ -12,6 +12,15 @@ import 'khatma.dart';
 import 'reminders_page.dart';
 
 class SkyPainter extends CustomPainter {
+  final String variant;
+  SkyPainter([this.variant = 'green']);
+
+  List<Color> get _cols {
+    if (variant == 'dark') return const [Color(0xFF030405), Color(0xFF0C0E12), Color(0xFF1A1E26)];
+    if (variant == 'light') return const [Color(0xFF0E5A47), Color(0xFF1E7A5E), Color(0xFF4BA88A)];
+    return const [Color(0xFF031F17), Color(0xFF0B3D2E), Color(0xFF14594A)];
+  }
+
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
@@ -19,10 +28,10 @@ class SkyPainter extends CustomPainter {
     c.drawRect(
         rect,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF031F17), Color(0xFF0B3D2E), Color(0xFF14594A)],
+            colors: _cols,
           ).createShader(rect));
     final rnd = Random(7);
     final star = Paint()..color = Colors.white.withOpacity(.8);
@@ -55,7 +64,7 @@ class SkyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant CustomPainter old) => old is! SkyPainter || old.variant != variant;
 }
 
 class RingPainter extends CustomPainter {
@@ -249,15 +258,20 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _tile(double w, String emoji, String title, Widget page) => GestureDetector(
+  Widget _tile(double w, IconData icon, String title, Widget page) => GestureDetector(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
         child: Container(
           width: w,
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
           decoration: _box,
           child: Column(children: [
-            Text(emoji, style: const TextStyle(fontSize: 28)),
-            const SizedBox(height: 6),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: gold.withOpacity(.16), border: Border.all(color: gold.withOpacity(.7), width: 1.2)),
+              child: Icon(icon, color: gold, size: 26),
+            ),
+            const SizedBox(height: 8),
             Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
           ]),
         ),
@@ -400,7 +414,7 @@ class _HomePageState extends State<HomePage> {
     final cd = '${two(rem.inHours)}:${two(rem.inMinutes % 60)}:${two(rem.inSeconds % 60)}';
     const white = TextStyle(color: Colors.white);
     return Stack(children: [
-      Positioned.fill(child: CustomPaint(painter: SkyPainter())),
+      Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
       SafeArea(
         child: RefreshIndicator(
           onRefresh: _refresh,
@@ -453,12 +467,11 @@ class _HomePageState extends State<HomePage> {
               LayoutBuilder(builder: (context, cons) {
                 final w = (cons.maxWidth - 24) / 3;
                 return Wrap(spacing: 12, runSpacing: 12, children: [
-                  _tile(w, '✅', tr('tracker'), const TrackerPage()),
-                  _tile(w, '🏁', tr('khatma'), const KhatmaPage()),
-                  _tile(w, '🔔', tr('reminders'), const RemindersPage()),
-                  _tile(w, '🕌', tr('learn'), const PrayerGuidePage()),
-                  _tile(w, '📍', tr('mosques'), const MosquesPage()),
-                  _tile(w, '🎬', tr('videos'), const VideosPage()),
+                  _tile(w, Icons.task_alt, tr('tracker'), const TrackerPage()),
+                  _tile(w, Icons.auto_stories, tr('khatma'), const KhatmaPage()),
+                  _tile(w, Icons.notifications_active, tr('reminders'), const RemindersPage()),
+                  _tile(w, Icons.school, tr('learn'), const PrayerGuidePage()),
+                  _tile(w, Icons.ondemand_video, tr('videos'), const VideosPage()),
                 ]);
               }),
             ],
