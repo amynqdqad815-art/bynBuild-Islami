@@ -37,10 +37,28 @@ jobs:
           mkdir -p assets/quran
           for ed in quran-uthmani ar.muyassar fr.hamidullah; do
             f="assets/quran/$ed.json"
-            curl -fL --retry 3 -o "$f" "https://api.alquran.cloud/v1/quran/$ed" || true
+            curl -fL --retry 5 --retry-delay 3 -o "$f" "https://api.alquran.cloud/v1/quran/$ed" || true
             python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['data']['surahs'])==114; print('ok', sys.argv[1])" "$f" || rm -f "$f"
           done
+          for ed in quran-uthmani ar.muyassar fr.hamidullah; do
+            test -s "assets/quran/$ed.json" || { echo "MISSING $ed - re-run the workflow"; exit 1; }
+          done
           ls -la assets/quran
+      - name: Bundle essential recitations (offline)
+        run: |
+          mkdir -p assets/audio/ar.alafasy
+          python3 - <<'PY'
+          import json
+          d = json.load(open('assets/quran/quran-uthmani.json'))['data']['surahs']
+          want = {1, 18, 36, 55, 56, 67} | set(range(78, 115))
+          g = [a['number'] for s in d if s['number'] in want for a in s['ayahs']]
+          open('/tmp/g.txt', 'w').write('\n'.join(map(str, g)))
+          print(len(g), 'ayahs')
+          PY
+          cat /tmp/g.txt | xargs -P 8 -I{} sh -c 'curl -fsL --retry 3 -o "assets/audio/ar.alafasy/{}.mp3" "https://cdn.islamic.network/quran/audio/64/ar.alafasy/{}.mp3" || rm -f "assets/audio/ar.alafasy/{}.mp3"'
+          find assets/audio/ar.alafasy -name '*.mp3' -size -2k -delete
+          ls assets/audio/ar.alafasy | wc -l
+          du -sh assets/audio
       - name: Inject repo info for update check
         run: |
           printf "const repoSlug = '%s';\nconst buildNumber = %s;\n" "$GITHUB_REPOSITORY" "${{ github.run_number }}" > lib/repo.dart

@@ -95,7 +95,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ListTile(
             leading: const Icon(Icons.system_update, color: gold),
             title: Text(tr('upd_check')),
-            subtitle: Text('${tr('version')} 1.3 ($buildNumber)'),
+            subtitle: Text('${tr('version')} 1.4 ($buildNumber)'),
             onTap: () => Upd.checkAndPrompt(context, manual: true),
           ),
           _sec(tr('sec_loc')),
@@ -304,7 +304,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: tr('app'),
-              applicationVersion: '1.3 ($buildNumber)',
+              applicationVersion: '1.4 ($buildNumber)',
               applicationIcon: const Text('🕌', style: TextStyle(fontSize: 36)),
               children: [Text(tr('about_t'))],
             ),

@@ -151,6 +151,16 @@ class _QuranPageState extends State<QuranPage> {
             ),
             Expanded(
               child: ListView(children: [
+                if (q.isEmpty)
+                  Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: ListTile(
+                      leading: const Icon(Icons.download_for_offline, color: gold),
+                      title: Text(tr('offline')),
+                      subtitle: Text(tr('offline_hint')),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DownloadsPage())),
+                    ),
+                  ),
                 if (q.isEmpty && cs > 0 && cs <= sur.length)
                   Card(
                     margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -233,6 +243,8 @@ class _SurahPageState extends State<SurahPage> {
   int playing = -1, sel = -1, _last = -1;
   bool isPlaying = false, offline = false;
   double? dlProg;
+  Map<int, String> taf = {};
+  String get qtaf => DB.get('qtaf', '');
   late String rec = app.reciter;
 
   int get sn => widget.s['n'] as int;
@@ -272,10 +284,25 @@ class _SurahPageState extends State<SurahPage> {
     }
   }
 
+  Future<void> _loadTaf() async {
+    final ed = qtaf;
+    if (ed.isEmpty || ay.isEmpty) {
+      if (taf.isNotEmpty) setState(() => taf = {});
+      return;
+    }
+    try {
+      if (!await Quran.editionReady(ed) && !await Quran.editionFromAsset(ed)) await Quran.downloadEdition(ed);
+      final r = await DB.db.rawQuery('SELECT g, text FROM tafsir WHERE ed = ? AND g BETWEEN ? AND ?', [ed, first, ay.last['g'] as int]);
+      if (mounted) setState(() => taf = {for (final x in r) x['g'] as int: x['text'] as String});
+    } catch (_) {
+      if (mounted) _snack(tr('dl_fail'));
+    }
+  }
+
   Future<void> _checkOffline() async {
     if (ay.isEmpty) return;
     final d = await Aud.dir(rec);
-    final ok = Aud.ready(d, first, ay.length);
+    final ok = Aud.ready(d, first, ay.length, rec: rec);
     if (mounted) setState(() => offline = ok);
   }
 
@@ -286,6 +313,7 @@ class _SurahPageState extends State<SurahPage> {
     _group();
     setState(() {});
     _checkOffline();
+    _loadTaf();
     if (widget.start > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (ctrl.isAttached) ctrl.jumpTo(index: a2g[min(widget.start, ay.length) - 1] + 1);
@@ -312,7 +340,11 @@ class _SurahPageState extends State<SurahPage> {
 
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  AudioSource _src(String d, int g) => Aud.has(d, g) ? AudioSource.file('$d/$g.mp3') : AudioSource.uri(Uri.parse(Aud.url(rec, g)));
+  AudioSource _src(String d, int g) {
+    if (Aud.has(d, g)) return AudioSource.file('$d/$g.mp3');
+    if (Aud.isBundled(rec, g)) return AudioSource.asset('assets/audio/$rec/$g.mp3');
+    return AudioSource.uri(Uri.parse(Aud.url(rec, g)));
+  }
 
   Future<void> _play(int idx) async {
     try {
@@ -492,6 +524,18 @@ class _SurahPageState extends State<SurahPage> {
       case 'bg':
         app.set('qbg', (bg + 1) % 3);
         break;
+      case 'taf_off':
+        await app.set('qtaf', '');
+        setState(() => taf = {});
+        break;
+      case 'taf_ar':
+      case 'taf_fr':
+        await app.set('qtaf', v == 'taf_ar' ? 'ar.muyassar' : 'fr.hamidullah');
+        await app.set('qmode', 'verse');
+        _group();
+        setState(() {});
+        _loadTaf();
+        break;
       case 'plus':
         app.set('qsize', min(46.0, app.qSize + 2));
         break;
@@ -560,6 +604,17 @@ class _SurahPageState extends State<SurahPage> {
           style: TextStyle(fontFamily: qFont, fontSize: fs, height: 2.2, color: fg),
         ),
       ),
+      if (mode == 'verse' && qtaf.isNotEmpty && taf[ay[idx.first]['g'] as int] != null)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: gold.withOpacity(.10), borderRadius: BorderRadius.circular(14), border: Border.all(color: gold.withOpacity(.35))),
+          child: Directionality(
+            textDirection: qtaf == 'ar.muyassar' ? TextDirection.rtl : TextDirection.ltr,
+            child: Text(taf[ay[idx.first]['g'] as int]!, style: TextStyle(fontSize: 16, height: 1.7, color: fg.withOpacity(.9))),
+          ),
+        ),
       if (mode == 'page')
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -612,6 +667,9 @@ class _SurahPageState extends State<SurahPage> {
             itemBuilder: (_) => [
               PopupMenuItem(value: 'mode', child: Text(mode == 'page' ? tr('mode_verse') : tr('mode_page'))),
               PopupMenuItem(value: 'bg', child: Text(tr('bg'))),
+              PopupMenuItem(value: 'taf_ar', child: Text(tr('taf_ar'))),
+              PopupMenuItem(value: 'taf_fr', child: Text(tr('taf_fr'))),
+              if (qtaf.isNotEmpty) PopupMenuItem(value: 'taf_off', child: Text(tr('taf_off'))),
               PopupMenuItem(value: 'plus', child: Text(tr('bigger'))),
               PopupMenuItem(value: 'minus', child: Text(tr('smaller'))),
               if (!offline) PopupMenuItem(value: 'dl', child: Text(tr('dl_surah'))),

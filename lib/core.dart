@@ -144,6 +144,8 @@ const _ar = {
   'ob_start': 'ابدأ', 'ob_skip': 'لاحقاً', 'ob_pick': 'اختر ولايتك',
   'theme': 'مظهر التطبيق', 'th_green': 'أخضر', 'th_dark': 'داكن', 'th_light': 'أبيض',
   'pose_auto': 'تشغيل تلقائي', 'pose_stop': 'إيقاف التشغيل', 'pose_note': 'رسم توضيحي للأوضاع',
+  'taf_off': 'إخفاء التفسير', 'taf_ar': 'عرض التفسير الميسر تحت كل آية', 'taf_fr': 'عرض الترجمة الفرنسية تحت كل آية',
+  'offline_hint': 'حمّل التلاوات مرة واحدة لتسمعها بدون إنترنت', 'bundled_note': 'مضمّنة في التطبيق للاستماع بدون إنترنت: الفاتحة والكهف ويس والرحمن والواقعة والملك وجزء عمّ.',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -226,6 +228,8 @@ const _fr = {
   'ob_start': 'Commencer', 'ob_skip': 'Plus tard', 'ob_pick': 'Choisissez votre wilaya',
   'theme': 'Thème de l’application', 'th_green': 'Vert', 'th_dark': 'Sombre', 'th_light': 'Blanc',
   'pose_auto': 'Lecture automatique', 'pose_stop': 'Arrêter', 'pose_note': 'Illustration des postures',
+  'taf_off': 'Masquer le tafsir', 'taf_ar': 'Afficher le tafsir sous chaque verset', 'taf_fr': 'Afficher la traduction sous chaque verset',
+  'offline_hint': 'Téléchargez les récitations une fois pour les écouter hors ligne', 'bundled_note': 'Incluses dans l’application, hors ligne : Al-Fatiha, Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi’a, Al-Mulk et le Juz Amma.',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -880,11 +884,50 @@ class Aud {
     return f.existsSync() && f.lengthSync() > 0;
   }
 
-  static bool ready(String dir, int first, int cnt) {
+  static bool ready(String dir, int first, int cnt, {String rec = ''}) {
     for (int i = 0; i < cnt; i++) {
-      if (!has(dir, first + i)) return false;
+      if (!has(dir, first + i) && !isBundled(rec, first + i)) return false;
     }
     return true;
+  }
+
+  // تلاوات مضمّنة داخل التطبيق أثناء البناء (العفاسي، السور الأهم)
+  static const bundledRec = 'ar.alafasy';
+  static final Set<int> bundled = {};
+  static bool isBundled(String rec, int g) => rec == bundledRec && bundled.contains(g);
+
+  static Future<void> loadBundled() async {
+    try {
+      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
+      for (final a in m.listAssets()) {
+        if (a.startsWith('assets/audio/$bundledRec/') && a.endsWith('.mp3')) {
+          final n = int.tryParse(a.split('/').last.replaceAll('.mp3', ''));
+          if (n != null) bundled.add(n);
+        }
+      }
+    } catch (_) {}
+  }
+
+  // تحميل كل السور في الخلفية (يستمر ولو خرجت من الصفحة)
+  static final ValueNotifier<String?> status = ValueNotifier(null);
+  static bool cancelAll = false;
+
+  static Future<void> downloadAll(String rec, Map<int, List<int>> rng) async {
+    if (status.value != null) return;
+    cancelAll = false;
+    try {
+      final d = await dir(rec);
+      for (int n = 1; n <= 114; n++) {
+        if (cancelAll) break;
+        final r = rng[n];
+        if (r == null) continue;
+        if (ready(d, r[0], r[1], rec: rec)) continue;
+        status.value = '$n / 114';
+        await downloadSurah(rec, r[0], r[1], cancelled: () => cancelAll);
+      }
+    } finally {
+      status.value = null;
+    }
   }
 
   static Future<void> downloadSurah(String rec, int first, int cnt,
@@ -897,7 +940,7 @@ class Aud {
         final i = next++;
         if (i >= cnt) return;
         final g = first + i;
-        if (!has(d, g)) {
+        if (!has(d, g) && !isBundled(rec, g)) {
           final r = await http.get(Uri.parse(url(rec, g))).timeout(const Duration(seconds: 60));
           if (r.statusCode != 200 || r.bodyBytes.isEmpty) throw Exception('http ${r.statusCode}');
           final tmp = File('$d/$g.part');

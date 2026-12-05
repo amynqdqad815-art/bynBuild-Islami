@@ -30,6 +30,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DB.init();
   await Notif.init();
+  await Aud.loadBundled();
   Notif.onTap = openAdhanFromPayload;
   runApp(const NurApp());
 }
@@ -193,7 +194,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       await Notif.ask();
       await DB.set('asked', true);
     }
-    Quran.fromAsset();
+    Future.delayed(const Duration(seconds: 4), () async {
+      if (await Quran.fromAsset()) {
+        await Quran.editionFromAsset('ar.muyassar');
+        await Quran.editionFromAsset('fr.hamidullah');
+      }
+    });
     final d = await Notif.p.getNotificationAppLaunchDetails();
     if (d != null && d.didNotificationLaunchApp) openAdhanFromPayload(d.notificationResponse?.payload);
     if (app.gps) await Svc.refreshLocation(ask: false);

@@ -18,17 +18,19 @@ class _DownloadsPageState extends State<DownloadsPage> {
   final Map<int, bool> ok = {};
   int? busy;
   double prog = 0;
-  bool all = false, cancel = false;
+  bool cancel = false;
 
   @override
   void initState() {
     super.initState();
+    Aud.status.addListener(_onStatus);
     _init();
   }
 
   @override
   void dispose() {
     cancel = true;
+    Aud.status.removeListener(_onStatus);
     super.dispose();
   }
 
@@ -44,7 +46,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
   Future<void> _scan() async {
     final d = await Aud.dir(rec);
     for (final e in rng.entries) {
-      ok[e.key] = Aud.ready(d, e.value[0], e.value[1]);
+      ok[e.key] = Aud.ready(d, e.value[0], e.value[1], rec: rec);
     }
     if (mounted) setState(() {});
   }
@@ -67,22 +69,22 @@ class _DownloadsPageState extends State<DownloadsPage> {
       if (mounted) _snack(tr('dl_fail'));
     }
     final d = await Aud.dir(rec);
-    ok[n] = Aud.ready(d, r[0], r[1]);
+    ok[n] = Aud.ready(d, r[0], r[1], rec: rec);
     if (mounted) setState(() => busy = null);
     return success && !cancel;
   }
 
   Future<void> _dlAll() async {
-    setState(() {
-      all = true;
-      cancel = false;
-    });
-    for (int n = 1; n <= 114; n++) {
-      if (!mounted || cancel) break;
-      if (ok[n] == true) continue;
-      if (!await _dl(n)) break;
+    try {
+      await Aud.downloadAll(rec, rng);
+    } catch (_) {
+      if (mounted) _snack(tr('dl_fail'));
     }
-    if (mounted) setState(() => all = false);
+    await _scan();
+  }
+
+  void _onStatus() {
+    if (mounted) _scan();
   }
 
   @override
@@ -119,9 +121,17 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   const SizedBox(height: 6),
                   Text(tr('storage_note'), style: const TextStyle(fontSize: 12)),
                   const SizedBox(height: 8),
-                  all
-                      ? FilledButton.icon(onPressed: () => setState(() => cancel = true), icon: const Icon(Icons.stop), label: Text(tr('dl_stop')))
-                      : FilledButton.icon(onPressed: busy != null ? null : _dlAll, icon: const Icon(Icons.download), label: Text(tr('dl_all'))),
+                  if (rec == Aud.bundledRec) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(tr('bundled_note'), style: const TextStyle(fontSize: 12, color: Colors.green))),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: Aud.status,
+                    builder: (_, st, __) => st != null
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${tr('dl_wait')} $st', style: const TextStyle(color: gold)),
+                            const SizedBox(height: 6),
+                            FilledButton.icon(onPressed: () => Aud.cancelAll = true, icon: const Icon(Icons.stop), label: Text(tr('dl_stop'))),
+                          ])
+                        : FilledButton.icon(onPressed: busy != null ? null : _dlAll, icon: const Icon(Icons.download), label: Text(tr('dl_all'))),
+                  ),
                 ]),
               ),
               const Divider(),
