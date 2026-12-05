@@ -7,6 +7,9 @@ import 'prayer_guide.dart';
 import 'quran.dart';
 import 'media.dart';
 import 'adhan_screen.dart';
+import 'tracker.dart';
+import 'khatma.dart';
+import 'reminders_page.dart';
 
 class SkyPainter extends CustomPainter {
   @override
@@ -53,6 +56,22 @@ class SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+class RingPainter extends CustomPainter {
+  final double v;
+  RingPainter(this.v);
+  @override
+  void paint(Canvas c, Size s) {
+    final ctr = s.center(Offset.zero);
+    final r = s.width / 2 - 7;
+    c.drawCircle(ctr, r, Paint()..color = Colors.white.withOpacity(.15)..style = PaintingStyle.stroke..strokeWidth = 9);
+    c.drawArc(Rect.fromCircle(center: ctr, radius: r), -pi / 2, 2 * pi * v.clamp(0.0, 1.0), false,
+        Paint()..color = gold..style = PaintingStyle.stroke..strokeWidth = 9..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant RingPainter o) => o.v != v;
 }
 
 class HomePage extends StatefulWidget {
@@ -184,6 +203,65 @@ class _HomePageState extends State<HomePage> {
       ]),
     );
   }
+
+  Widget _ringCard(DateTime now, List<DateTime> td, Nx nx, String cd) {
+    const order = [0, 2, 3, 4, 5];
+    final k = order.indexOf(nx.i);
+    final DateTime prev;
+    if (nx.i == 0 && nx.t.isAfter(td[5])) {
+      prev = td[5];
+    } else if (k == 0) {
+      prev = Svc.day(DateTime(now.year, now.month, now.day - 1))[5];
+    } else {
+      prev = td[order[k - 1]];
+    }
+    final total = nx.t.difference(prev).inSeconds;
+    final v = total <= 0 ? 0.0 : now.difference(prev).inSeconds / total;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [sky[nx.i][0].withOpacity(.92), sky[nx.i][1].withOpacity(.85)]),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: gold.withOpacity(.6)),
+      ),
+      child: Row(children: [
+        SizedBox(
+          width: 128,
+          height: 128,
+          child: Stack(alignment: Alignment.center, children: [
+            CustomPaint(size: const Size(128, 128), painter: RingPainter(v)),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(tr(pk[nx.i]), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              Directionality(textDirection: TextDirection.ltr, child: Text(cd, style: const TextStyle(color: gold, fontSize: 15, fontWeight: FontWeight.w600))),
+            ]),
+          ]),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('next'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            Directionality(textDirection: TextDirection.ltr, child: Text(hm(nx.t), style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700))),
+            const SizedBox(height: 4),
+            Text(tr('left'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _tile(double w, String emoji, String title, Widget page) => GestureDetector(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Container(
+          width: w,
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+          decoration: _box,
+          child: Column(children: [
+            Text(emoji, style: const TextStyle(fontSize: 28)),
+            const SizedBox(height: 6),
+            Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
 
   Widget _eventCard(DateTime now, List<DateTime> td) {
     final today = DateTime(now.year, now.month, now.day);
@@ -360,22 +438,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [sky[nx.i][0].withOpacity(.9), sky[nx.i][1].withOpacity(.85)]),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: gold.withOpacity(.6)),
-                ),
-                child: Column(children: [
-                  Text(tr('next'), style: white.copyWith(fontSize: 14, color: Colors.white70)),
-                  const SizedBox(height: 4),
-                  Text('${tr(pk[nx.i])}  •  ${hm(nx.t)}', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Text(tr('left'), style: white.copyWith(fontSize: 12, color: Colors.white70)),
-                  Directionality(textDirection: TextDirection.ltr, child: Text(cd, style: const TextStyle(color: gold, fontSize: 34, fontWeight: FontWeight.w700))),
-                ]),
-              ),
+              _ringCard(now, td, nx, cd),
               const SizedBox(height: 14),
               LayoutBuilder(builder: (context, cons) {
                 final w = (cons.maxWidth - 12) / 2;
@@ -387,9 +450,17 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 14),
               _nightCard(now, td),
               const SizedBox(height: 14),
-              _link('🕌', tr('learn'), tr('learn_sub'), const PrayerGuidePage()),
-              const SizedBox(height: 14),
-              _link('📍', tr('mosques'), tr('mosques_sub'), const MosquesPage()),
+              LayoutBuilder(builder: (context, cons) {
+                final w = (cons.maxWidth - 24) / 3;
+                return Wrap(spacing: 12, runSpacing: 12, children: [
+                  _tile(w, '✅', tr('tracker'), const TrackerPage()),
+                  _tile(w, '🏁', tr('khatma'), const KhatmaPage()),
+                  _tile(w, '🔔', tr('reminders'), const RemindersPage()),
+                  _tile(w, '🕌', tr('learn'), const PrayerGuidePage()),
+                  _tile(w, '📍', tr('mosques'), const MosquesPage()),
+                  _tile(w, '🎬', tr('videos'), const VideosPage()),
+                ]);
+              }),
             ],
           ),
         ),

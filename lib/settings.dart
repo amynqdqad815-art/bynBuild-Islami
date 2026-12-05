@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'core.dart';
+import 'reminders_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -191,6 +192,49 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           SwitchListTile(title: Text(tr('ev_n')), value: app.events, onChanged: (v) => app.set('events', v, resched: true)),
           ListTile(
+            title: Text(tr('iqama')),
+            trailing: DropdownButton<int>(
+              value: const [0, 5, 10, 15, 20, 25, 30].contains(app.iqama) ? app.iqama : 0,
+              items: [for (final m in const [0, 5, 10, 15, 20, 25, 30]) DropdownMenuItem(value: m, child: Text(m == 0 ? tr('off') : '$m ${tr('min')}'))],
+              onChanged: (v) {
+                if (v != null) app.set('iqama', v, resched: true);
+              },
+            ),
+          ),
+          if (assets.isNotEmpty)
+            ListTile(
+              title: Text(tr('fajr_snd')),
+              subtitle: DropdownButton<String>(
+                isExpanded: true,
+                value: raws.contains(app.fajrSound) ? app.fajrSound : '',
+                items: [
+                  DropdownMenuItem(value: '', child: Text(tr('same_snd'))),
+                  for (final a in assets) DropdownMenuItem(value: Notif.rawName(a), child: Text(_pretty(a))),
+                ],
+                onChanged: (v) {
+                  if (v != null) app.set('muezzin_fajr', v, resched: true);
+                },
+              ),
+            ),
+          ListTile(title: Text(tr('off_title'), style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(tr('off_sub'))),
+          for (int i = 0; i < 6; i++)
+            ListTile(
+              dense: true,
+              title: Text(tr(pk[i])),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: app.off(i) > -30 ? () => app.set('off$i', app.off(i) - 1, resched: true) : null),
+                SizedBox(width: 38, child: Text('${app.off(i) > 0 ? '+' : ''}${app.off(i)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: app.off(i) < 30 ? () => app.set('off$i', app.off(i) + 1, resched: true) : null),
+              ]),
+            ),
+          ListTile(
+            leading: const Icon(Icons.notifications_paused, color: gold),
+            title: Text(tr('reminders')),
+            subtitle: Text(tr('rr_sub')),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RemindersPage())),
+          ),
+          ListTile(
             leading: const Icon(Icons.notifications_active, color: gold),
             title: Text(tr('test')),
             onTap: () async {
@@ -238,7 +282,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: tr('app'),
-              applicationVersion: '1.1',
+              applicationVersion: '1.2',
               applicationIcon: const Text('🕌', style: TextStyle(fontSize: 36)),
               children: [Text(tr('about_t'))],
             ),

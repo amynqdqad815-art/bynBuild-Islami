@@ -122,6 +122,21 @@ const _ar = {
   'osm_note': 'البيانات من OpenStreetMap وقد تكون ناقصة في بعض المناطق. يلزم اتصال بالإنترنت.', 'directions': 'الاتجاهات',
   'adhan_title': 'الأذان', 'adhan_time': 'حان وقت صلاة', 'adhan_stop': 'إيقاف الأذان', 'playing': 'جارٍ تشغيل الأذان',
   'hayya': 'حيّ على الصلاة • حيّ على الفلاح', 'fajr_extra': 'الصلاة خير من النوم', 'next_tag': 'القادمة', 'close_btn': 'إغلاق',
+  'iqama': 'الإقامة بعد الأذان', 'iqama_after': 'الإقامة بعد', 'iqama_now': 'حانت الإقامة', 'iqama_t': 'إقامة صلاة {p}', 'iqama_b': 'استعدّ للوقوف في الصف',
+  'off_title': 'تعديل المواقيت بالدقائق', 'off_sub': 'لمطابقة مسجدك أو وزارة الشؤون الدينية', 'same_snd': 'نفس صوت الأذان العام', 'fajr_snd': 'صوت أذان الفجر',
+  'reminders': 'التذكيرات', 'rr_title': 'التذكير المتجدد', 'rr_sub': 'ذكر أو آية أو دعاء مختلف كل فترة', 'rr_every': 'كل', 'rr_hours': 'ساعات التشغيل',
+  'rr_from': 'من', 'rr_to': 'إلى', 'rr_kinds': 'المحتوى', 'k_dhikr': 'ذكر', 'k_ayah': 'آية', 'k_dua': 'دعاء', 'rr_sound': 'الصوت',
+  'snd_silent': 'صامت', 'snd_vibrate': 'اهتزاز', 'snd_soft': 'نغمة هادئة', 'rr_preview': 'تجربة تذكير الآن', 'hours_u': 'ساعة', 'min_u': 'دقيقة',
+  'ready_rm': 'تذكيرات جاهزة', 'rm_morning': 'أذكار الصباح (بعد الفجر)', 'rm_evening': 'أذكار المساء (بعد العصر)', 'rm_duha': 'صلاة الضحى',
+  'rm_qiyam': 'قيام الليل (الثلث الأخير)', 'rm_kahf': 'سورة الكهف (يوم الجمعة)', 'rm_fast': 'صيام الاثنين والخميس', 'rm_wird': 'ورد القرآن اليومي (9 مساءً)',
+  'rb_morning': 'حان وقت أذكار الصباح', 'rb_evening': 'حان وقت أذكار المساء', 'rb_duha': 'وقت صلاة الضحى، ركعتان أو أكثر', 'rb_qiyam': 'بدأ الثلث الأخير من الليل، وقت الدعاء والاستغفار',
+  'rb_kahf': 'لا تنسَ سورة الكهف والصلاة على النبي ﷺ', 'rb_fast': 'غداً يوم صيام مستحب', 'rb_wird': 'حان وقت وردك من القرآن',
+  'battery_guide': 'دليل ضمان وصول التنبيهات', 'bg_title': 'حتى يصلك الأذان والتذكير في وقته',
+  'bg_body': '1) افتح إعدادات الهاتف ثم التطبيقات ثم «صلاتي» ثم البطارية، واختر «بدون قيود» (Unrestricted).\n2) في هواتف Xiaomi وRedmi وPOCO فعّل «التشغيل التلقائي» (Autostart) للتطبيق، واختر في البطارية «بدون قيود».\n3) في Samsung: البطارية ثم حدود الاستخدام في الخلفية، وأزل «صلاتي» من التطبيقات النائمة.\n4) في Huawei وHonor: إدارة التشغيل التلقائي ثم فعّل «صلاتي» يدوياً (تشغيل تلقائي، تشغيل ثانوي، تشغيل في الخلفية).\n5) اسمح بالإشعارات وبـ «المنبهات والتذكيرات» وبإشعارات ملء الشاشة.\n6) لا تغلق التطبيق بالسحب من قائمة التطبيقات الأخيرة في الهواتف التي توقفه عند ذلك.',
+  'tracker': 'متتبع الصلوات', 'tr_today': 'صلوات اليوم', 'tr_streak': 'أيام متتالية', 'tr_week': 'آخر 7 أيام', 'tr_month': 'هذا الشهر', 'tr_qada': 'صلوات للقضاء', 'tr_done': 'اكتملت صلوات اليوم',
+  'khatma': 'ختمة القرآن', 'kh_choose': 'اختر مدة الختمة', 'kh_days': 'يوماً', 'kh_today': 'ورد اليوم', 'kh_pages': 'من الصفحة {a} إلى {b}', 'kh_cur': 'وصلت إلى الصفحة',
+  'kh_left': 'باقي {n} يوماً', 'kh_ok': 'أنجزت ورد اليوم ✓', 'kh_remain': 'باقي {n} صفحة لورد اليوم', 'kh_cont': 'متابعة القراءة', 'kh_reset': 'إلغاء الخطة', 'kh_need': 'حمّل المصحف أولاً من تبويب القرآن.',
+  'kh_done': 'ما شاء الله، أتممت الختمة 🎉', 'of604': 'من 604',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -182,6 +197,21 @@ const _fr = {
   'osm_note': 'Données OpenStreetMap, parfois incomplètes. Internet est nécessaire.', 'directions': 'Itinéraire',
   'adhan_title': 'Adhan', 'adhan_time': 'C’est l’heure de la prière', 'adhan_stop': 'Arrêter l’adhan', 'playing': 'Adhan en cours',
   'hayya': 'Venez à la prière • Venez au succès', 'fajr_extra': 'La prière est meilleure que le sommeil', 'next_tag': 'Prochaine', 'close_btn': 'Fermer',
+  'iqama': 'Iqama après l’adhan', 'iqama_after': 'Iqama dans', 'iqama_now': 'C’est l’iqama', 'iqama_t': 'Iqama de {p}', 'iqama_b': 'Préparez-vous à vous mettre en rang',
+  'off_title': 'Ajuster les horaires (minutes)', 'off_sub': 'Pour correspondre à votre mosquée ou au ministère', 'same_snd': 'Même voix que l’adhan général', 'fajr_snd': 'Voix de l’adhan du Fajr',
+  'reminders': 'Rappels', 'rr_title': 'Rappel récurrent', 'rr_sub': 'Une invocation, un verset ou une dou’a différente à chaque fois', 'rr_every': 'Toutes les', 'rr_hours': 'Plage horaire',
+  'rr_from': 'De', 'rr_to': 'À', 'rr_kinds': 'Contenu', 'k_dhikr': 'Invocation', 'k_ayah': 'Verset', 'k_dua': 'Dou’a', 'rr_sound': 'Son',
+  'snd_silent': 'Silencieux', 'snd_vibrate': 'Vibration', 'snd_soft': 'Sonnerie douce', 'rr_preview': 'Tester un rappel', 'hours_u': 'h', 'min_u': 'min',
+  'ready_rm': 'Rappels prêts', 'rm_morning': 'Invocations du matin (après Fajr)', 'rm_evening': 'Invocations du soir (après Asr)', 'rm_duha': 'Prière du Duha',
+  'rm_qiyam': 'Prière de nuit (dernier tiers)', 'rm_kahf': 'Sourate Al-Kahf (vendredi)', 'rm_fast': 'Jeûne du lundi et du jeudi', 'rm_wird': 'Wird quotidien du Coran (21 h)',
+  'rb_morning': 'C’est l’heure des invocations du matin', 'rb_evening': 'C’est l’heure des invocations du soir', 'rb_duha': 'Heure de la prière du Duha, deux rak’as ou plus', 'rb_qiyam': 'Le dernier tiers de la nuit commence, moment de dou’a et d’istighfar',
+  'rb_kahf': 'N’oubliez pas la sourate Al-Kahf et la salat sur le Prophète ﷺ', 'rb_fast': 'Demain est un jour de jeûne recommandé', 'rb_wird': 'C’est l’heure de votre wird du Coran',
+  'battery_guide': 'Guide pour recevoir les alertes', 'bg_title': 'Pour que l’adhan et les rappels arrivent à l’heure',
+  'bg_body': '1) Ouvrez Paramètres, Applications, « Salati », Batterie, puis choisissez « Sans restriction » (Unrestricted).\n2) Sur Xiaomi, Redmi et POCO, activez le « Démarrage automatique » (Autostart) et choisissez « Sans restriction » dans Batterie.\n3) Sur Samsung : Batterie, Limites d’utilisation en arrière-plan, retirez « Salati » des applications en veille.\n4) Sur Huawei et Honor : Gestion du lancement, activez « Salati » manuellement (lancement auto, secondaire, arrière-plan).\n5) Autorisez les notifications, les « alarmes et rappels » et les notifications plein écran.\n6) Ne fermez pas l’application en la balayant dans les applications récentes sur les téléphones qui l’arrêtent ainsi.',
+  'tracker': 'Suivi des prières', 'tr_today': 'Prières du jour', 'tr_streak': 'jours consécutifs', 'tr_week': '7 derniers jours', 'tr_month': 'Ce mois-ci', 'tr_qada': 'Prières à rattraper', 'tr_done': 'Toutes les prières du jour sont accomplies',
+  'khatma': 'Khatma du Coran', 'kh_choose': 'Choisissez la durée de la khatma', 'kh_days': 'jours', 'kh_today': 'Wird du jour', 'kh_pages': 'de la page {a} à la page {b}', 'kh_cur': 'Vous êtes à la page',
+  'kh_left': '{n} jours restants', 'kh_ok': 'Wird du jour accompli ✓', 'kh_remain': '{n} pages restantes pour aujourd’hui', 'kh_cont': 'Reprendre la lecture', 'kh_reset': 'Annuler le plan', 'kh_need': 'Téléchargez d’abord le Coran depuis l’onglet Coran.',
+  'kh_done': 'Mashallah, vous avez terminé la khatma 🎉', 'of604': 'sur 604',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -328,6 +358,16 @@ class AppState extends ChangeNotifier {
   double get qSize => DB.getd('qsize', 26);
   String get reciter => DB.get('reciter', 'ar.alafasy');
   bool adhanOn(int i) => DB.getb('adhan$i', true);
+  int off(int i) => DB.geti('off$i', 0);
+  int get iqama => DB.geti('iqama', 0);
+  String get fajrSound => DB.get('muezzin_fajr', '');
+  bool get rrOn => DB.getb('rr_on', false);
+  int get rrEvery => DB.geti('rr_every', 60);
+  int get rrFrom => DB.geti('rr_from', 8);
+  int get rrTo => DB.geti('rr_to', 22);
+  String get rrKinds => DB.get('rr_kinds', 'dhikr,ayah,dua');
+  String get rrSound => DB.get('rr_sound', 'silent');
+  bool rm(String k) => DB.getb('rm_$k', false);
   bool get custom => DB.getb('custom');
   String get cName => DB.get('cname');
   double get cLat => DB.getd('clat', 36.75);
@@ -414,7 +454,8 @@ class Svc {
 
   static List<DateTime> day(DateTime d) {
     final pt = PrayerTimes(Coordinates(app.lat, app.lng), DateComponents.from(d), params());
-    return [pt.fajr, pt.sunrise, pt.dhuhr, pt.asr, pt.maghrib, pt.isha].map((e) => e.toLocal()).toList();
+    final l = [pt.fajr, pt.sunrise, pt.dhuhr, pt.asr, pt.maghrib, pt.isha].map((e) => e.toLocal()).toList();
+    return [for (int i = 0; i < 6; i++) l[i].add(Duration(minutes: app.off(i)))];
   }
 
   static Nx next(DateTime now, List<DateTime> today) {
@@ -448,6 +489,60 @@ class Svc {
     } catch (_) {
       return 'loc_fail';
     }
+  }
+}
+
+// ================= Reminder content =================
+const dhikrBank = [
+  'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
+  'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
+  'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+  'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+  'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+  'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ',
+  'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+  'لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+  'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ',
+  'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+  'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ',
+  'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ',
+  'الْحَمْدُ لِلَّهِ حَمْدًا كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ',
+  'اللَّهُ أَكْبَرُ كَبِيرًا وَالْحَمْدُ لِلَّهِ كَثِيرًا وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلًا',
+];
+const duaBank = [
+  'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
+  'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+  'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا',
+  'اللَّهُمَّ أَصْلِحْ لِي دِينِي الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي',
+  'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ',
+  'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ',
+  'رَبِّ زِدْنِي عِلْمًا',
+  'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+  'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',
+  'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ',
+];
+
+class Remind {
+  /// يرجع [عنوان، نص]
+  static Future<List<String>> pick(String kind, int seed) async {
+    final s = seed.abs();
+    if (kind == 'ayah') {
+      try {
+        if (await Quran.ready()) {
+          for (int t = 0; t < 10; t++) {
+            final g = ((s + t) * 7919 + 13) % 6236 + 1;
+            final r = await DB.db.rawQuery('SELECT a.text AS text, a.n AS n, s.name AS name FROM ayah a JOIN surah s ON s.n = a.s WHERE a.g = ?', [g]);
+            if (r.isEmpty) continue;
+            final text = r.first['text'] as String;
+            if (text.length > 230) continue;
+            return ['${tr('app')} • ${tr('k_ayah')}', '$text ﴿${arNum(r.first['n'] as int)}﴾\n[${r.first['name']}]'];
+          }
+        }
+      } catch (_) {}
+      kind = 'dhikr';
+    }
+    if (kind == 'dua') return ['${tr('app')} • ${tr('k_dua')}', duaBank[s % duaBank.length]];
+    return ['${tr('app')} • ${tr('k_dhikr')}', dhikrBank[s % dhikrBank.length]];
   }
 }
 
@@ -502,8 +597,8 @@ class Notif {
     return n;
   }
 
-  static AndroidNotificationDetails _adhanDetails() {
-    final s = app.muezzin;
+  static AndroidNotificationDetails _adhanDetails([int i = 2]) {
+    final s = (i == 0 && app.fajrSound.isNotEmpty) ? app.fajrSound : app.muezzin;
     return AndroidNotificationDetails(
       s.isEmpty ? 'adhan_default' : 'adhan_$s',
       tr('muezzin'),
@@ -522,6 +617,27 @@ class Notif {
 
   static const _reminder = AndroidNotificationDetails('reminders_silent', 'Reminders',
       importance: Importance.high, priority: Priority.high, playSound: false, icon: 'ic_stat');
+
+  static AndroidNotificationDetails _rrDetails(String text) {
+    final m = app.rrSound;
+    return AndroidNotificationDetails(
+      'rr_$m',
+      tr('reminders'),
+      importance: m == 'soft' ? Importance.defaultImportance : Importance.low,
+      priority: m == 'soft' ? Priority.defaultPriority : Priority.low,
+      playSound: m == 'soft',
+      enableVibration: m == 'vibrate',
+      styleInformation: BigTextStyleInformation(text),
+      icon: 'ic_stat',
+    );
+  }
+
+  static Future<void> previewReminder() async {
+    final kinds = app.rrKinds.split(',').where((e) => e.isNotEmpty).toList();
+    final k = kinds.isEmpty ? 'dhikr' : kinds[DateTime.now().second % kinds.length];
+    final c = await Remind.pick(k, DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    await p.show(9998, c[0], c[1], NotificationDetails(android: _rrDetails(c[1])));
+  }
 
   static Future<void> stopAdhan() async {
     try {
@@ -572,8 +688,12 @@ class Notif {
         final t = times[i];
         if (!t.isAfter(now) || !app.adhanOn(i)) continue;
         final name = tr(pk[i]);
-        await sched(d * 20 + i, tr('adhan_t').replaceAll('{p}', name), tr('adhan_b').replaceAll('{c}', city), t, _adhanDetails(),
+        await sched(d * 20 + i, tr('adhan_t').replaceAll('{p}', name), tr('adhan_b').replaceAll('{c}', city), t, _adhanDetails(i),
             payload: '$i|${t.millisecondsSinceEpoch}');
+        if (app.iqama > 0) {
+          final iq = t.add(Duration(minutes: app.iqama));
+          if (iq.isAfter(now)) await sched(400 + d * 10 + i, tr('iqama_t').replaceAll('{p}', name), tr('iqama_b'), iq, _reminder);
+        }
         final pre = app.preMin;
         if (pre > 0) {
           final w = t.subtract(Duration(minutes: pre));
@@ -583,6 +703,49 @@ class Notif {
         }
       }
     }
+    // ----- تذكيرات جاهزة (7 أيام) -----
+    for (int d = 0; d < 7; d++) {
+      final day = DateTime(now.year, now.month, now.day + d);
+      final times = Svc.day(day);
+      final next = Svc.day(DateTime(day.year, day.month, day.day + 1));
+      Future<void> one(int k, String key, DateTime when) async {
+        if (when.isAfter(now)) await sched(3000 + d * 10 + k, tr('rm_$key').split(' (')[0], tr('rb_$key'), when, _reminder);
+      }
+
+      if (app.rm('morning')) await one(0, 'morning', times[0].add(const Duration(minutes: 20)));
+      if (app.rm('evening')) await one(1, 'evening', times[3].add(const Duration(minutes: 20)));
+      if (app.rm('duha')) await one(2, 'duha', times[1].add(const Duration(minutes: 25)));
+      if (app.rm('qiyam')) {
+        final len = next[0].difference(times[4]);
+        await one(3, 'qiyam', next[0].subtract(Duration(microseconds: len.inMicroseconds ~/ 3)));
+      }
+      if (app.rm('kahf') && day.weekday == DateTime.friday) await one(4, 'kahf', DateTime(day.year, day.month, day.day, 9));
+      if (app.rm('fast') && (day.weekday == DateTime.sunday || day.weekday == DateTime.wednesday)) await one(5, 'fast', DateTime(day.year, day.month, day.day, 20));
+      if (app.rm('wird')) await one(6, 'wird', DateTime(day.year, day.month, day.day, 21));
+    }
+
+    // ----- التذكير المتجدد (36 ساعة قدّام) -----
+    if (app.rrOn) {
+      final kinds = app.rrKinds.split(',').where((e) => e.isNotEmpty).toList();
+      if (kinds.isNotEmpty) {
+        final step = app.rrEvery;
+        final startMin = ((now.hour * 60 + now.minute) ~/ step) * step + step;
+        var t = DateTime(now.year, now.month, now.day).add(Duration(minutes: startMin));
+        final end = now.add(const Duration(hours: 36));
+        int n = 0;
+        while (t.isBefore(end) && n < 48) {
+          final f = app.rrFrom, to = app.rrTo;
+          final ok = f < to ? (t.hour >= f && t.hour < to) : (t.hour >= f || t.hour < to);
+          if (ok) {
+            final c = await Remind.pick(kinds[n % kinds.length], t.day * 31 + t.hour * 7 + t.minute + n * 13);
+            await sched(2000 + n, c[0], c[1], t, _rrDetails(c[1]));
+            n++;
+          }
+          t = t.add(Duration(minutes: step));
+        }
+      }
+    }
+
     if (app.events) {
       for (int k = 0; k < evs.length; k++) {
         final e = evs[k];

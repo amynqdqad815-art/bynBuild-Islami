@@ -84,6 +84,18 @@ class _AdhanScreenState extends State<AdhanScreen> with SingleTickerProviderStat
             Text(tr('adhan_time'), style: const TextStyle(color: Colors.white, fontSize: 18, shadows: shadow)),
             Text(tr(pk[i]), style: const TextStyle(fontFamily: _qf, color: Colors.white, fontSize: 84, fontWeight: FontWeight.bold, height: 1.3, shadows: shadow)),
             Directionality(textDirection: TextDirection.ltr, child: Text(hm(t), style: const TextStyle(color: gold, fontSize: 40, fontWeight: FontWeight.w600, shadows: shadow))),
+            if (app.iqama > 0)
+              AnimatedBuilder(
+                animation: c,
+                builder: (_, __) {
+                  final r = t.add(Duration(minutes: app.iqama)).difference(DateTime.now());
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(r.isNegative ? tr('iqama_now') : '${tr('iqama_after')} ${two(r.inMinutes)}:${two(r.inSeconds % 60)}',
+                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: shadow)),
+                  );
+                },
+              ),
             const SizedBox(height: 14),
             if (!stopped)
               AnimatedBuilder(
