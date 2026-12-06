@@ -155,14 +155,10 @@ class _HomePageState extends State<HomePage> {
 
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
+  // تحديث صامت: الموقع يُحدَّد تلقائياً دون أي عنصر في الواجهة
   Future<void> _refresh() async {
     setState(() => _ayah = _loadAyah());
-    if (!app.gps) {
-      _snack(tr('gps_manual'));
-      return;
-    }
-    final e = await Svc.refreshLocation();
-    if (mounted) _snack(e == null ? tr('loc_ok') : tr(e));
+    if (app.gps) await Svc.refreshLocation(ask: false);
   }
 
   BoxDecoration get _box => BoxDecoration(
@@ -422,21 +418,7 @@ class _HomePageState extends State<HomePage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Row(children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: _refresh,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: _box,
-                      child: Row(children: [
-                        const Icon(Icons.location_on, color: gold, size: 18),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(app.placeLabel.replaceAll('📍 ', ''), style: white, overflow: TextOverflow.ellipsis)),
-                      ]),
-                    ),
-                  ),
-                ),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 IconButton(icon: const Icon(Icons.settings, color: gold), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()))),
               ]),
               const SizedBox(height: 14),

@@ -236,6 +236,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) {
       if (app.gps) Svc.refreshLocation(ask: false);
       Notif.reschedule();
+      if (mounted) Upd.checkAndPrompt(context);
     }
   }
 

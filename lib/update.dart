@@ -44,7 +44,7 @@ class Upd {
       return;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (!manual && now - DB.geti('upd_last') < 6 * 3600 * 1000) return;
+    if (!manual && now - DB.geti('upd_last') < 10 * 60 * 1000) return;
     await DB.set('upd_last', now);
     Upd? u;
     try {
@@ -62,26 +62,32 @@ class Upd {
       return;
     }
     final info = u;
-    await showDialog<void>(
+    // إذا رفض المستخدم نفس الإصدار قبل أقل من 12 ساعة لا نسأله مرة أخرى (إلا من زر التحقق اليدوي)
+    if (!manual && DB.geti('upd_dec_n') == info.n && now - DB.geti('upd_dec_at') < 12 * 3600 * 1000) return;
+    final yes = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (c) => AlertDialog(
-        icon: const Icon(Icons.system_update, color: gold, size: 36),
-        title: Text(tr('upd_title')),
+        icon: const Icon(Icons.system_update, color: gold, size: 40),
+        title: Text(tr('upd_title'), textAlign: TextAlign.center),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${tr('upd_body')}  (v${info.n})'),
+          Text('${tr('upd_body')}  (v${info.n})', style: const TextStyle(fontWeight: FontWeight.w600)),
           if (info.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(info.notes, style: const TextStyle(fontSize: 12))),
+          const SizedBox(height: 14),
+          Text(tr('upd_ask')),
         ]),
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('later'))),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(c);
-              launchUrl(Uri.parse(info.url), mode: LaunchMode.externalApplication);
-            },
-            child: Text(tr('upd_now')),
-          ),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('upd_no'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('upd_yes'))),
         ],
       ),
     );
+    if (yes == true) {
+      await launchUrl(Uri.parse(info.url), mode: LaunchMode.externalApplication);
+    } else {
+      await DB.set('upd_dec_n', info.n);
+      await DB.set('upd_dec_at', now);
+    }
   }
 }

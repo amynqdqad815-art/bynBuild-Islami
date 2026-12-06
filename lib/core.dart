@@ -154,6 +154,7 @@ const _ar = {
   'loc_btn_settings': 'فتح الإعدادات', 'loc_btn_allow': 'السماح بالموقع', 'loc_btn_app': 'إعدادات التطبيق', 'loc_btn_retry': 'إعادة المحاولة',
   'loc_btn_manual': 'اختيار المدينة يدوياً', 'loc_set': 'تم ضبط المدينة', 'loc_pick': 'اختر ولايتك',
   'err_title': 'حدث خطأ غير متوقع', 'err_body': 'نعتذر عن ذلك. أغلق التطبيق وافتحه من جديد، وإذا تكرر الخطأ فأعد تثبيت آخر إصدار.',
+  'upd_ask': 'هل تريد تحديث التطبيق الآن؟', 'upd_yes': 'نعم، حدّث الآن', 'upd_no': 'لا، ليس الآن',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -246,6 +247,7 @@ const _fr = {
   'loc_btn_settings': 'Ouvrir les paramètres', 'loc_btn_allow': 'Autoriser la localisation', 'loc_btn_app': 'Paramètres de l’application', 'loc_btn_retry': 'Réessayer',
   'loc_btn_manual': 'Choisir la ville manuellement', 'loc_set': 'Ville enregistrée', 'loc_pick': 'Choisissez votre wilaya',
   'err_title': 'Une erreur inattendue est survenue', 'err_body': 'Nous nous excusons. Fermez l’application et rouvrez-la ; si l’erreur persiste, réinstallez la dernière version.',
+  'upd_ask': 'Voulez-vous mettre à jour l’application maintenant ?', 'upd_yes': 'Oui, mettre à jour', 'upd_no': 'Non, pas maintenant',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
