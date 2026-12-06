@@ -146,6 +146,14 @@ const _ar = {
   'pose_auto': 'تشغيل تلقائي', 'pose_stop': 'إيقاف التشغيل', 'pose_note': 'رسم توضيحي للأوضاع',
   'taf_off': 'إخفاء التفسير', 'taf_ar': 'عرض التفسير الميسر تحت كل آية', 'taf_fr': 'عرض الترجمة الفرنسية تحت كل آية',
   'offline_hint': 'حمّل التلاوات مرة واحدة لتسمعها بدون إنترنت', 'bundled_note': 'مضمّنة في التطبيق للاستماع بدون إنترنت: الفاتحة والكهف ويس والرحمن والواقعة والملك وجزء عمّ.',
+  'perm_forever': 'إذن الموقع مغلق، اختر مدينتك يدوياً',
+  'loc_t_gps_off': 'خدمة الموقع متوقفة', 'loc_b_gps_off': 'فعّل خدمة الموقع (GPS) من إعدادات الهاتف ليحسب التطبيق مواقيت الصلاة واتجاه القبلة بدقة حسب مكانك.',
+  'loc_t_perm': 'نحتاج إلى إذن الموقع', 'loc_b_perm': 'اسمح للتطبيق بالوصول إلى موقعك لحساب مواقيت الصلاة واتجاه القبلة بدقة. يبقى موقعك على هاتفك فقط.',
+  'loc_t_perm_forever': 'إذن الموقع مغلق', 'loc_b_perm_forever': 'تم منع إذن الموقع نهائياً. افتح إعدادات التطبيق وفعّل الموقع، أو اختر مدينتك يدوياً.',
+  'loc_t_loc_fail': 'تعذّر تحديد موقعك', 'loc_b_loc_fail': 'لم نتمكن من الحصول على موقعك الآن. تأكد من قوة الإشارة وحاول مرة أخرى. إلى ذلك الحين نستعمل آخر موقع محفوظ.',
+  'loc_btn_settings': 'فتح الإعدادات', 'loc_btn_allow': 'السماح بالموقع', 'loc_btn_app': 'إعدادات التطبيق', 'loc_btn_retry': 'إعادة المحاولة',
+  'loc_btn_manual': 'اختيار المدينة يدوياً', 'loc_set': 'تم ضبط المدينة', 'loc_pick': 'اختر ولايتك',
+  'err_title': 'حدث خطأ غير متوقع', 'err_body': 'نعتذر عن ذلك. أغلق التطبيق وافتحه من جديد، وإذا تكرر الخطأ فأعد تثبيت آخر إصدار.',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -230,6 +238,14 @@ const _fr = {
   'pose_auto': 'Lecture automatique', 'pose_stop': 'Arrêter', 'pose_note': 'Illustration des postures',
   'taf_off': 'Masquer le tafsir', 'taf_ar': 'Afficher le tafsir sous chaque verset', 'taf_fr': 'Afficher la traduction sous chaque verset',
   'offline_hint': 'Téléchargez les récitations une fois pour les écouter hors ligne', 'bundled_note': 'Incluses dans l’application, hors ligne : Al-Fatiha, Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi’a, Al-Mulk et le Juz Amma.',
+  'perm_forever': 'Autorisation de localisation bloquée, choisissez votre ville',
+  'loc_t_gps_off': 'La localisation est désactivée', 'loc_b_gps_off': 'Activez la localisation (GPS) dans les paramètres du téléphone pour calculer avec précision les horaires de prière et la Qibla selon votre position.',
+  'loc_t_perm': 'Autorisation de localisation requise', 'loc_b_perm': 'Autorisez l’application à accéder à votre position pour calculer précisément les horaires et la Qibla. Votre position reste sur votre téléphone.',
+  'loc_t_perm_forever': 'Autorisation bloquée', 'loc_b_perm_forever': 'L’autorisation de localisation a été refusée définitivement. Ouvrez les paramètres de l’application pour l’activer, ou choisissez votre ville manuellement.',
+  'loc_t_loc_fail': 'Position introuvable', 'loc_b_loc_fail': 'Impossible d’obtenir votre position pour le moment. Vérifiez le signal et réessayez. En attendant, la dernière position enregistrée est utilisée.',
+  'loc_btn_settings': 'Ouvrir les paramètres', 'loc_btn_allow': 'Autoriser la localisation', 'loc_btn_app': 'Paramètres de l’application', 'loc_btn_retry': 'Réessayer',
+  'loc_btn_manual': 'Choisir la ville manuellement', 'loc_set': 'Ville enregistrée', 'loc_pick': 'Choisissez votre wilaya',
+  'err_title': 'Une erreur inattendue est survenue', 'err_body': 'Nous nous excusons. Fermez l’application et rouvrez-la ; si l’erreur persiste, réinstallez la dernière version.',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -502,7 +518,8 @@ class Svc {
         if (!ask) return 'perm';
         p = await Geolocator.requestPermission();
       }
-      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return 'perm';
+      if (p == LocationPermission.deniedForever) return 'perm_forever';
+      if (p == LocationPermission.denied) return 'perm';
       final pos = await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.low, timeLimit: const Duration(seconds: 20));
       await app.setLoc(pos.latitude, pos.longitude);
@@ -834,38 +851,6 @@ class Quran {
     }
     await b.commit(noResult: true);
     if (!await ready()) throw Exception('incomplete');
-  }
-
-  static Future<bool> editionReady(String ed) async =>
-      (Sqflite.firstIntValue(await DB.db.rawQuery('SELECT COUNT(*) FROM tafsir WHERE ed=?', [ed])) ?? 0) >= 6000;
-
-  static Future<void> downloadEdition(String ed) async {
-    final r = await http.get(Uri.parse('https://api.alquran.cloud/v1/quran/$ed')).timeout(const Duration(seconds: 120));
-    if (r.statusCode != 200) throw Exception('http ${r.statusCode}');
-    await _importEd(ed, utf8.decode(r.bodyBytes));
-  }
-
-  static Future<bool> editionFromAsset(String ed) async {
-    try {
-      if (await editionReady(ed)) return true;
-      await _importEd(ed, await rootBundle.loadString('assets/quran/$ed.json'));
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<void> _importEd(String ed, String body) async {
-    final surahs = ((jsonDecode(body) as Map)['data'] as Map)['surahs'] as List;
-    final b = DB.db.batch();
-    b.delete('tafsir', where: 'ed=?', whereArgs: [ed]);
-    for (final s in surahs) {
-      for (final a in (s['ayahs'] as List)) {
-        b.insert('tafsir', {'ed': ed, 'g': a['number'], 'text': a['text']}, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-    }
-    await b.commit(noResult: true);
-    if (!await editionReady(ed)) throw Exception('incomplete');
   }
 }
 

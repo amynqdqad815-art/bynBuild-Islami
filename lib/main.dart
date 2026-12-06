@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core.dart';
@@ -9,6 +10,7 @@ import 'calendar.dart';
 import 'adhan_screen.dart';
 import 'onboarding.dart';
 import 'update.dart';
+import 'location_ui.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
@@ -32,7 +34,25 @@ Future<void> main() async {
   await Notif.init();
   await Aud.loadBundled();
   Notif.onTap = openAdhanFromPayload;
-  runApp(const NurApp());
+  ErrorWidget.builder = (FlutterErrorDetails d) => Material(
+        color: Colors.transparent,
+        child: Directionality(
+          textDirection: app.lang == 'fr' ? TextDirection.ltr : TextDirection.rtl,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.error_outline, color: gold, size: 46),
+                const SizedBox(height: 10),
+                Text(tr('err_title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(tr('err_body'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.6)),
+              ]),
+            ),
+          ),
+        ),
+      );
+  runZonedGuarded(() => runApp(const NurApp()), (e, st) {});
 }
 
 ThemeData buildTheme(String name) {
@@ -194,15 +214,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       await Notif.ask();
       await DB.set('asked', true);
     }
-    Future.delayed(const Duration(seconds: 4), () async {
-      if (await Quran.fromAsset()) {
-        await Quran.editionFromAsset('ar.muyassar');
-        await Quran.editionFromAsset('fr.hamidullah');
-      }
-    });
+    Quran.fromAsset();
     final d = await Notif.p.getNotificationAppLaunchDetails();
     if (d != null && d.didNotificationLaunchApp) openAdhanFromPayload(d.notificationResponse?.payload);
-    if (app.gps) await Svc.refreshLocation(ask: false);
+    if (app.gps) {
+      final e = await Svc.refreshLocation(ask: false);
+      final n = DateTime.now();
+      final day = '${n.year}-${n.month}-${n.day}';
+      if ((e == 'perm' || e == 'perm_forever' || e == 'gps_off') && DB.getb('onboarded') && DB.get('loc_prompt_day') != day && mounted) {
+        await DB.set('loc_prompt_day', day);
+        LocationUI.show(context, e!);
+      }
+    }
     await Notif.reschedule();
     await Future.delayed(const Duration(seconds: 3));
     if (mounted) Upd.checkAndPrompt(context);
@@ -210,7 +233,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) Notif.reschedule();
+    if (s == AppLifecycleState.resumed) {
+      if (app.gps) Svc.refreshLocation(ask: false);
+      Notif.reschedule();
+    }
   }
 
   @override

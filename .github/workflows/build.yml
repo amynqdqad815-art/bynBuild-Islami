@@ -35,12 +35,12 @@ jobs:
       - name: Bundle Quran text (offline)
         run: |
           mkdir -p assets/quran
-          for ed in quran-uthmani ar.muyassar fr.hamidullah; do
+          for ed in quran-uthmani; do
             f="assets/quran/$ed.json"
             curl -fL --retry 5 --retry-delay 3 -o "$f" "https://api.alquran.cloud/v1/quran/$ed" || true
             python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['data']['surahs'])==114; print('ok', sys.argv[1])" "$f" || rm -f "$f"
           done
-          for ed in quran-uthmani ar.muyassar fr.hamidullah; do
+          for ed in quran-uthmani; do
             test -s "assets/quran/$ed.json" || { echo "MISSING $ed - re-run the workflow"; exit 1; }
           done
           ls -la assets/quran
