@@ -7,6 +7,7 @@ import 'prayer_guide.dart';
 import 'quran.dart';
 import 'media.dart';
 import 'adhan_screen.dart';
+import 'countdown.dart';
 import 'tracker.dart';
 import 'khatma.dart';
 import 'reminders_page.dart';
@@ -94,7 +95,7 @@ class _HomePageState extends State<HomePage> {
   Future<Row_?>? _ayah;
   String _evKey = '';
   Ev? _evBest;
-  DateTime? _evDate;
+  DateTime? _evDate, _ramDate, _israDate;
 
   @override
   void initState() {
@@ -144,10 +145,13 @@ class _HomePageState extends State<HomePage> {
     _evKey = k;
     _evBest = null;
     _evDate = null;
-    for (final e in evs) {
-      final d = Svc.eventDate(e, today, 400);
+    _ramDate = Svc.eventDate(evs[5], today, 400); // رمضان
+    _israDate = Svc.eventDate(evs[3], today, 400); // الإسراء والمعراج
+    for (int i = 0; i < evs.length; i++) {
+      if (i == 3 || i == 5) continue; // لهما بطاقتا عدّ تنازلي خاصتان
+      final d = Svc.eventDate(evs[i], today, 400);
       if (d != null && (_evDate == null || d.isBefore(_evDate!))) {
-        _evBest = e;
+        _evBest = evs[i];
         _evDate = d;
       }
     }
@@ -408,6 +412,9 @@ class _HomePageState extends State<HomePage> {
     final nx = Svc.next(now, td);
     final rem = nx.t.difference(now);
     final cd = '${two(rem.inHours)}:${two(rem.inMinutes % 60)}:${two(rem.inSeconds % 60)}';
+    final todayD = DateTime(now.year, now.month, now.day);
+    _calcEv(todayD);
+    final inRamadan = hijriOf(todayD)[1] == 9;
     const white = TextStyle(color: Colors.white);
     return Stack(children: [
       Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
@@ -441,6 +448,8 @@ class _HomePageState extends State<HomePage> {
                 return Wrap(spacing: 12, runSpacing: 12, children: [for (int i = 0; i < 6; i++) _prayerCard(i, td, nx, w)]);
               }),
               const SizedBox(height: 14),
+              if (!inRamadan && _ramDate != null) ...[CountdownCard(ev: evs[5], date: _ramDate!), const SizedBox(height: 14)],
+              if (_israDate != null) ...[CountdownCard(ev: evs[3], date: _israDate!), const SizedBox(height: 14)],
               _eventCard(now, td),
               _ayahCard(),
               const SizedBox(height: 14),

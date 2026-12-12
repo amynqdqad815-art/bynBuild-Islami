@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core.dart';
+import 'countdown.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -130,15 +131,23 @@ class _CalendarPageState extends State<CalendarPage> {
         Text(tr('upcoming'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         for (final e in up)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.nightlight_round, color: gold),
-              title: Text(e.key.name),
-              subtitle: Text('${gregStr(e.value)}\n${hijriStr(e.value)}'),
-              isThreeLine: true,
-              trailing: Text(_rem(e.value.difference(today).inDays), style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+          if ((e.key.m == 9 && e.key.d == 1) || (e.key.m == 7 && e.key.d == 27))
+            Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: CountdownCard(ev: e.key, date: e.value))
+          else
+            Card(
+              child: ListTile(
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: gold.withOpacity(.14), borderRadius: BorderRadius.circular(12), border: Border.all(color: gold.withOpacity(.7))),
+                  child: Icon(evIcon(e.key), color: gold),
+                ),
+                title: Text(e.key.name),
+                subtitle: Text('${gregStr(e.value)}\n${hijriStr(e.value)}'),
+                isThreeLine: true,
+                trailing: Text(_rem(e.value.difference(today).inDays), style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+              ),
             ),
-          ),
         Padding(padding: const EdgeInsets.all(8), child: Text(fr ? 'Date hégirienne calculée (±1 jour selon l’observation). Ajustable dans les paramètres.' : 'التاريخ الهجري حسابي وقد يختلف بيوم حسب الرؤية، ويمكن تعديله من الإعدادات.', style: const TextStyle(fontSize: 11))),
       ]),
     );

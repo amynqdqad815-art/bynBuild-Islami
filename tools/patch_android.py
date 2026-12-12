@@ -43,6 +43,20 @@ for name in ('build.gradle', 'build.gradle.kts'):
           else 'minifyEnabled false\n            shrinkResources false')
     g = re.sub(r'(buildTypes\s*\{\s*(?:getByName\("release"\)|release)\s*\{)',
                lambda x: x.group(1) + '\n            ' + mn, g, count=1)
+    # ---- توقيع ثابت: حتى يُثبَّت كل تحديث فوق النسخة القديمة بدون حذفها ----
+    if os.path.exists('release.keystore'):
+        if kts:
+            sc = ('signingConfigs {\n        create("release") {\n            storeFile = rootProject.file("../release.keystore")\n'
+                  '            storePassword = "R1JQ1JUpTaRM5vgRMwlEQ2"\n            keyAlias = "salati"\n            keyPassword = "R1JQ1JUpTaRM5vgRMwlEQ2"\n        }\n    }\n    buildTypes {')
+            g = g.replace('signingConfigs.getByName("debug")', 'signingConfigs.getByName("release")')
+        else:
+            sc = ("signingConfigs {\n        release {\n            storeFile rootProject.file('../release.keystore')\n"
+                  "            storePassword 'R1JQ1JUpTaRM5vgRMwlEQ2'\n            keyAlias 'salati'\n            keyPassword 'R1JQ1JUpTaRM5vgRMwlEQ2'\n        }\n    }\n    buildTypes {")
+        g = g.replace('buildTypes {', sc, 1)
+        g = g.replace('signingConfigs.debug', 'signingConfigs.release')
+        print('signing: fixed release keystore')
+    else:
+        print('WARNING: release.keystore missing, using debug signing (updates will not install over old versions)')
     dep = ('coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")' if kts
            else "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'")
     g += '\ndependencies {\n    ' + dep + '\n}\n'
