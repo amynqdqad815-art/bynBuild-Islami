@@ -213,6 +213,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           SwitchListTile(title: Text(tr('ev_n')), value: app.events, onChanged: (v) => app.set('events', v, resched: true)),
+          SwitchListTile(title: Text(tr('inapp')), subtitle: Text(tr('inapp_sub')), value: app.adhanInApp, onChanged: (v) => app.set('adhan_inapp', v)),
           ListTile(
             title: Text(tr('iqama')),
             trailing: DropdownButton<int>(

@@ -1,5 +1,7 @@
 import 'dart:math';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import 'core.dart';
 
 const _qf = 'AmiriQuran';
@@ -32,15 +34,53 @@ class AdhanScreen extends StatefulWidget {
 class _AdhanScreenState extends State<AdhanScreen> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
   bool stopped = false;
+  AudioPlayer? player;
+  double vol = app.adhanVol;
+
+  @override
+  void initState() {
+    super.initState();
+    if (app.adhanInApp) _startAudio();
+  }
+
+  /// تشغيل الأذان داخل التطبيق بقناة المنبه: أزرار الصوت تغيّر المستوى ولا تقطع الأذان
+  Future<void> _startAudio() async {
+    try {
+      final raw = (widget.i == 0 && app.fajrSound.isNotEmpty) ? app.fajrSound : app.muezzin;
+      if (raw.isEmpty) return;
+      final assets = await Notif.muezzins();
+      final path = assets.firstWhere((x) => Notif.rawName(x) == raw, orElse: () => '');
+      if (path.isEmpty) return;
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration(
+        androidAudioAttributes: AndroidAudioAttributes(contentType: AndroidAudioContentType.music, usage: AndroidAudioUsage.alarm),
+        androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+      ));
+      final p = AudioPlayer();
+      player = p;
+      await p.setAsset(path);
+      await p.setVolume(vol);
+      await Notif.stopAdhan(); // نوقف صوت الإشعار حتى لا يتكرر
+      p.playerStateStream.listen((st) {
+        if (st.processingState == ProcessingState.completed && mounted) setState(() => stopped = true);
+      });
+      if (mounted) setState(() {});
+      await p.play();
+    } catch (_) {
+      player = null; // يبقى صوت الإشعار كاحتياط
+    }
+  }
 
   @override
   void dispose() {
+    player?.dispose();
     c.dispose();
     super.dispose();
   }
 
   Future<void> _stop() async {
     await Notif.stopAdhan();
+    await player?.stop();
     if (mounted) setState(() => stopped = true);
   }
 
@@ -120,7 +160,27 @@ class _AdhanScreenState extends State<AdhanScreen> with SingleTickerProviderStat
               child: Text('إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا',
                   textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: _qf, color: Colors.white70, fontSize: 20, height: 1.8, shadows: shadow)),
             ),
-            const SizedBox(height: 16),
+            if (player != null && !stopped)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 12, 28, 0),
+                child: Row(children: [
+                  const Icon(Icons.volume_down, color: Colors.white70),
+                  Expanded(
+                    child: Slider(
+                      value: vol,
+                      activeColor: gold,
+                      inactiveColor: Colors.white24,
+                      onChanged: (v) {
+                        setState(() => vol = v);
+                        player?.setVolume(v);
+                      },
+                      onChangeEnd: (v) => DB.set('adhan_vol', v),
+                    ),
+                  ),
+                  const Icon(Icons.volume_up, color: Colors.white70),
+                ]),
+              ),
+            const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Row(children: [
