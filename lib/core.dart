@@ -156,6 +156,7 @@ const _ar = {
   'err_title': 'حدث خطأ غير متوقع', 'err_body': 'نعتذر عن ذلك. أغلق التطبيق وافتحه من جديد، وإذا تكرر الخطأ فأعد تثبيت آخر إصدار.',
   'upd_ask': 'هل تريد تحديث التطبيق الآن؟', 'upd_yes': 'نعم، حدّث الآن', 'upd_no': 'لا، ليس الآن',
   'inapp': 'تشغيل الأذان داخل التطبيق', 'inapp_sub': 'يتيح التحكم في مستوى الصوت دون أن ينقطع الأذان عند الضغط على أزرار الصوت',
+  'yesterday': 'أمس', 'ago_days': 'منذ {n} يوم',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -250,6 +251,7 @@ const _fr = {
   'err_title': 'Une erreur inattendue est survenue', 'err_body': 'Nous nous excusons. Fermez l’application et rouvrez-la ; si l’erreur persiste, réinstallez la dernière version.',
   'upd_ask': 'Voulez-vous mettre à jour l’application maintenant ?', 'upd_yes': 'Oui, mettre à jour', 'upd_no': 'Non, pas maintenant',
   'inapp': 'Lire l’adhan dans l’application', 'inapp_sub': 'Permet de régler le volume sans que l’adhan soit coupé quand vous appuyez sur les touches de volume',
+  'yesterday': 'Hier', 'ago_days': 'il y a {n} j',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 

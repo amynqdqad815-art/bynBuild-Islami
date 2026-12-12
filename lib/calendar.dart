@@ -10,7 +10,74 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   late DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
 
+  DateTime? sel;
+
   void _go(int d) => setState(() => month = DateTime(month.year, month.month + d));
+
+  void _showDay(DateTime g) {
+    setState(() => sel = g);
+    final fr = app.lang == 'fr';
+    final n = DateTime.now();
+    final diff = DateTime.utc(g.year, g.month, g.day).difference(DateTime.utc(n.year, n.month, n.day)).inDays;
+    final rel = diff == 0
+        ? tr('today')
+        : diff == 1
+            ? tr('tomorrow')
+            : diff == -1
+                ? tr('yesterday')
+                : diff > 0
+                    ? tr('in_days').replaceAll('{n}', '$diff')
+                    : tr('ago_days').replaceAll('{n}', '${-diff}');
+    final h = hijriOf(g);
+    final found = evs.where((e) => e.m == h[1] && e.d == h[2]).toList();
+    final times = Svc.day(g);
+    final dateStr = '${g.day} ${fr ? mFr[g.month - 1] : mAr[g.month - 1]} ${g.year}';
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(fr ? wdFr[g.weekday - 1] : wdAr[g.weekday - 1], style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: gold)),
+            const SizedBox(height: 4),
+            Text(dateStr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(hijriStr(g), style: const TextStyle(fontSize: 15, color: gold)),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(color: gold.withOpacity(.18), borderRadius: BorderRadius.circular(14)),
+              child: Text(rel, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final e in found)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.nightlight_round, color: gold, size: 20),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(e.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+                ]),
+              ),
+            const Divider(height: 26),
+            Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+              for (int i = 0; i < 6; i++)
+                Container(
+                  width: 96,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(color: gold.withOpacity(.10), borderRadius: BorderRadius.circular(12), border: Border.all(color: gold.withOpacity(.3))),
+                  child: Column(children: [
+                    Text(tr(pk[i]), style: const TextStyle(fontSize: 12)),
+                    Directionality(textDirection: TextDirection.ltr, child: Text(hm(times[i]), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                  ]),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() => sel = null);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,18 +153,23 @@ class _CalendarPageState extends State<CalendarPage> {
     final isToday = g == today;
     final isEv = evs.any((e) => e.m == h[1] && e.d == h[2]);
     final isFri = g.weekday == DateTime.friday;
-    return Container(
-      height: 54,
-      margin: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: isToday ? gold.withOpacity(.3) : null,
-        borderRadius: BorderRadius.circular(10),
-        border: isEv ? Border.all(color: gold, width: 1.5) : null,
+    final isSel = sel != null && sel == g;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showDay(g),
+      child: Container(
+        height: 54,
+        margin: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: isSel ? gold.withOpacity(.5) : (isToday ? gold.withOpacity(.3) : null),
+          borderRadius: BorderRadius.circular(10),
+          border: isEv ? Border.all(color: gold, width: 1.5) : (isSel ? Border.all(color: gold, width: 2) : null),
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('$day', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isFri ? Colors.green : null)),
+          Text('${h[2]}', style: const TextStyle(fontSize: 10, color: gold)),
+        ]),
       ),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text('$day', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isFri ? Colors.green : null)),
-        Text('${h[2]}', style: const TextStyle(fontSize: 10, color: gold)),
-      ]),
     );
   }
 }
