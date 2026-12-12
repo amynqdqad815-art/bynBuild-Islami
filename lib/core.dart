@@ -158,6 +158,8 @@ const _ar = {
   'inapp': 'تشغيل الأذان داخل التطبيق', 'inapp_sub': 'يتيح التحكم في مستوى الصوت دون أن ينقطع الأذان عند الضغط على أزرار الصوت',
   'yesterday': 'أمس', 'ago_days': 'منذ {n} يوم',
   'cd_d': 'يوم', 'cd_h': 'ساعة', 'cd_m': 'دقيقة', 'cd_s': 'ثانية',
+  'ram_kareem': 'رمضان كريم', 'to_imsak': 'المتبقي للإمساك (الفجر)', 'to_iftar': 'المتبقي للإفطار', 'th_ramadan': 'رمضان',
+  'ram_auto': 'تفعيل أجواء رمضان تلقائياً في شهر رمضان', 'iftar_time': 'حان وقت الإفطار', 'imsak_end': 'انتهى وقت السحور',
 };
 const _fr = {
   'app': 'Salati', 'home': 'Accueil', 'quran': 'Coran', 'qibla': 'Qibla', 'adhkar': 'Invocations',
@@ -254,6 +256,8 @@ const _fr = {
   'inapp': 'Lire l’adhan dans l’application', 'inapp_sub': 'Permet de régler le volume sans que l’adhan soit coupé quand vous appuyez sur les touches de volume',
   'yesterday': 'Hier', 'ago_days': 'il y a {n} j',
   'cd_d': 'Jours', 'cd_h': 'Heures', 'cd_m': 'Min', 'cd_s': 'Sec',
+  'ram_kareem': 'Ramadan Karim', 'to_imsak': 'Reste avant l’imsak (Fajr)', 'to_iftar': 'Reste avant l’iftar', 'th_ramadan': 'Ramadan',
+  'ram_auto': 'Activer l’ambiance Ramadan automatiquement pendant le mois', 'iftar_time': 'C’est l’heure de l’iftar', 'imsak_end': 'Fin du suhoor',
 };
 String tr(String k) => (app.lang == 'fr' ? _fr : _ar)[k] ?? k;
 
@@ -413,6 +417,14 @@ class AppState extends ChangeNotifier {
   bool rm(String k) => DB.getb('rm_$k', false);
   bool get adhanInApp => DB.getb('adhan_inapp', true);
   double get adhanVol => DB.getd('adhan_vol', 1.0);
+  bool get ramadanAuto => DB.getb('ram_auto', true);
+  bool get isRamadan {
+    final n = DateTime.now();
+    return hijriOf(DateTime(n.year, n.month, n.day))[1] == 9;
+  }
+
+  /// المظهر الفعلي: رمضان تلقائياً في شهر رمضان
+  String get skin => (theme == 'ramadan' || (ramadanAuto && isRamadan)) ? 'ramadan' : theme;
   bool get custom => DB.getb('custom');
   String get cName => DB.get('cname');
   double get cLat => DB.getd('clat', 36.75);

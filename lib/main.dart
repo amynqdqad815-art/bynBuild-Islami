@@ -64,6 +64,11 @@ ThemeData buildTheme(String name) {
     card = const Color(0xFF1A1C21);
     bar = const Color(0xFF15171B);
     cs = ColorScheme.fromSeed(seedColor: const Color(0xFFB8963A), brightness: Brightness.dark).copyWith(primary: gold, onPrimary: Colors.black, secondary: gold);
+  } else if (name == 'ramadan') {
+    scaffold = const Color(0xFF120B2B);
+    card = const Color(0xFF1E1445);
+    bar = const Color(0xFF2B1B5A);
+    cs = ColorScheme.fromSeed(seedColor: const Color(0xFF6B4DD1), brightness: Brightness.dark).copyWith(primary: gold, onPrimary: Colors.black, secondary: gold);
   } else if (name == 'light') {
     scaffold = const Color(0xFFF7F5EE);
     card = Colors.white;
@@ -105,7 +110,7 @@ class NurApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          theme: buildTheme(app.theme),
+          theme: buildTheme(app.skin),
           themeMode: ThemeMode.light,
           home: const Splash(),
         ),
@@ -158,7 +163,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     final fade = CurvedAnimation(parent: c, curve: Curves.easeOut);
     return Scaffold(
       body: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
+        Positioned.fill(child: CustomPaint(painter: SkyPainter(app.skin))),
         Center(
           child: FadeTransition(
             opacity: fade,
@@ -176,6 +181,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                 Text(tr('app'), style: const TextStyle(fontFamily: 'AmiriQuran', color: gold, fontSize: 60, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Text(app.lang == 'fr' ? 'Prière • Coran • Invocations' : 'المواقيت • القرآن • الأذكار', style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                if (app.isRamadan) Padding(padding: const EdgeInsets.only(top: 10), child: Text(tr('ram_kareem'), style: const TextStyle(fontFamily: 'AmiriQuran', color: gold, fontSize: 30))),
                 const SizedBox(height: 34),
                 const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: gold)),
               ]),

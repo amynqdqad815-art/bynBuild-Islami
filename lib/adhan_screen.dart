@@ -121,7 +121,7 @@ class _AdhanScreenState extends State<AdhanScreen> with SingleTickerProviderStat
               child: Text(tr('adhan_title'), style: const TextStyle(color: gold, fontSize: 22, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 14),
-            Text(tr('adhan_time'), style: const TextStyle(color: Colors.white, fontSize: 18, shadows: shadow)),
+            Text(i == 4 && app.isRamadan ? tr('iftar_time') : (i == 0 && app.isRamadan ? tr('imsak_end') : tr('adhan_time')), style: const TextStyle(color: Colors.white, fontSize: 18, shadows: shadow)),
             Text(tr(pk[i]), style: const TextStyle(fontFamily: _qf, color: Colors.white, fontSize: 84, fontWeight: FontWeight.bold, height: 1.3, shadows: shadow)),
             Directionality(textDirection: TextDirection.ltr, child: Text(hm(t), style: const TextStyle(color: gold, fontSize: 40, fontWeight: FontWeight.w600, shadows: shadow))),
             if (app.iqama > 0)
@@ -152,6 +152,7 @@ class _AdhanScreenState extends State<AdhanScreen> with SingleTickerProviderStat
               ),
             if (!stopped) Padding(padding: const EdgeInsets.only(top: 6), child: Text('🔊 ${tr('playing')}', style: const TextStyle(color: Colors.white70, fontSize: 13))),
             const Spacer(flex: 3),
+            if (i == 4 && app.isRamadan) Padding(padding: const EdgeInsets.only(bottom: 6, left: 20, right: 20), child: Text('ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontFamily: _qf, color: gold, fontSize: 21, height: 1.8, shadows: shadow))),
             if (i == 0) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ', style: const TextStyle(fontFamily: _qf, color: gold, fontSize: 24, shadows: shadow))),
             Text(tr('hayya'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15, shadows: shadow)),
             const SizedBox(height: 10),

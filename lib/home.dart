@@ -17,6 +17,7 @@ class SkyPainter extends CustomPainter {
   SkyPainter([this.variant = 'green']);
 
   List<Color> get _cols {
+    if (variant == 'ramadan') return const [Color(0xFF0B0720), Color(0xFF1D1050), Color(0xFF3A2380)];
     if (variant == 'dark') return const [Color(0xFF030405), Color(0xFF0C0E12), Color(0xFF1A1E26)];
     if (variant == 'light') return const [Color(0xFF0E5A47), Color(0xFF1E7A5E), Color(0xFF4BA88A)];
     return const [Color(0xFF031F17), Color(0xFF0B3D2E), Color(0xFF14594A)];
@@ -46,6 +47,33 @@ class SkyPainter extends CustomPainter {
       Path()..addOval(Rect.fromCircle(center: Offset(w * .82 + 12, h * .09 - 6), radius: 22)),
     );
     c.drawPath(moon, goldP);
+    if (variant == 'ramadan') {
+      // زينة رمضان: حبل رايات وفوانيس معلّقة
+      final gl = Path()
+        ..moveTo(0, h * .02)
+        ..quadraticBezierTo(w * .5, h * .07, w, h * .02);
+      c.drawPath(gl, Paint()..color = gold.withOpacity(.7)..style = PaintingStyle.stroke..strokeWidth = 1.5);
+      for (int k = 1; k < 14; k++) {
+        final t = k / 14;
+        final x = 2 * (1 - t) * t * (w * .5) + t * t * w;
+        final y = (1 - t) * (1 - t) * (h * .02) + 2 * (1 - t) * t * (h * .07) + t * t * (h * .02);
+        final colr = k.isEven ? gold : const Color(0xFFE8D9FF);
+        final tri = Path()
+          ..moveTo(x - 6, y)
+          ..lineTo(x + 6, y)
+          ..lineTo(x, y + 14)
+          ..close();
+        c.drawPath(tri, Paint()..color = colr.withOpacity(.85));
+      }
+      void hang(double x, double yTop, double len, double size) {
+        c.drawLine(Offset(x, yTop), Offset(x, yTop + len), Paint()..color = gold..strokeWidth = 1.2);
+        drawLantern(c, Offset(x, yTop + len), size);
+      }
+
+      hang(w * .12, h * .035, h * .03, w * .055);
+      hang(w * .88, h * .045, h * .05, w * .065);
+      hang(w * .30, h * .05, h * .012, w * .04);
+    }
     final sil = Paint()..color = const Color(0xFF01120D);
     final top = h - h * .07;
     c.drawRect(Rect.fromLTWH(0, top, w, h * .07), sil);
@@ -281,27 +309,7 @@ class _HomePageState extends State<HomePage> {
     final today = DateTime(now.year, now.month, now.day);
     final h = hijriOf(today);
     _calcEv(today);
-    if (h[1] == 9) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: _box,
-        child: Column(children: [
-          Text(tr('ram_mub'), style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold)),
-          Text(tr('ram_day').replaceAll('{n}', '${h[2]}'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
-          const SizedBox(height: 10),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-            Column(children: [
-              Text(tr('imsak'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              Text(hm(td[0]), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-            ]),
-            Column(children: [
-              Text(tr('iftar'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              Text(hm(td[4]), style: const TextStyle(color: gold, fontSize: 24, fontWeight: FontWeight.bold)),
-            ]),
-          ]),
-        ]),
-      );
-    }
+    if (h[1] == 9) return RamadanCard(day: h[2], td: td);
     if (_evBest == null || _evDate == null) return const SizedBox.shrink();
     final d = _evDate!.difference(today).inDays;
     return Container(
@@ -417,7 +425,7 @@ class _HomePageState extends State<HomePage> {
     final inRamadan = hijriOf(todayD)[1] == 9;
     const white = TextStyle(color: Colors.white);
     return Stack(children: [
-      Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
+      Positioned.fill(child: CustomPaint(painter: SkyPainter(app.skin))),
       SafeArea(
         child: RefreshIndicator(
           onRefresh: _refresh,

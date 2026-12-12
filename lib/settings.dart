@@ -82,9 +82,9 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Wrap(spacing: 8, children: [
-                for (final t in const ['green', 'dark', 'light'])
+                for (final t in const ['green', 'dark', 'light', 'ramadan'])
                   ChoiceChip(
-                    avatar: CircleAvatar(radius: 9, backgroundColor: t == 'green' ? const Color(0xFF0B3D2E) : (t == 'dark' ? const Color(0xFF15171B) : Colors.white)),
+                    avatar: CircleAvatar(radius: 9, backgroundColor: t == 'green' ? const Color(0xFF0B3D2E) : (t == 'dark' ? const Color(0xFF15171B) : (t == 'ramadan' ? const Color(0xFF4A2F8A) : Colors.white))),
                     label: Text(tr('th_$t')),
                     selected: app.theme == t,
                     onSelected: (_) => app.set('theme', t),
@@ -92,10 +92,11 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
             ),
           ),
+          SwitchListTile(title: Text(tr('ram_auto')), value: app.ramadanAuto, onChanged: (v) => app.set('ram_auto', v)),
           ListTile(
             leading: const Icon(Icons.system_update, color: gold),
             title: Text(tr('upd_check')),
-            subtitle: Text('${tr('version')} 1.5 ($buildNumber)'),
+            subtitle: Text('${tr('version')} 1.5.1 ($buildNumber)'),
             onTap: () => Upd.checkAndPrompt(context, manual: true),
           ),
           _sec(tr('sec_loc')),
@@ -305,7 +306,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: tr('app'),
-              applicationVersion: '1.5 ($buildNumber)',
+              applicationVersion: '1.5.1 ($buildNumber)',
               applicationIcon: const Text('🕌', style: TextStyle(fontSize: 36)),
               children: [Text(tr('about_t'))],
             ),

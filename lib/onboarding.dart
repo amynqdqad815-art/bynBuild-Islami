@@ -60,11 +60,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final fr = app.lang == 'fr';
     return Scaffold(
       body: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: SkyPainter(app.theme))),
+        Positioned.fill(child: CustomPaint(painter: SkyPainter(app.skin))),
         SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(26),
+              padding: const EdgeInsets.fromLTRB(26, 26, 26, 200),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   width: 110,
@@ -77,7 +77,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 const SizedBox(height: 12),
                 Text(tr('ob_loc'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.8)),
                 const SizedBox(height: 22),
-                if (msg != null) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(msg!, textAlign: TextAlign.center, style: TextStyle(color: done ? Colors.greenAccent : Colors.orangeAccent, fontSize: 15))),
+                if (msg != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14), border: Border.all(color: done ? Colors.greenAccent : Colors.orangeAccent)),
+                    child: Text(msg!, textAlign: TextAlign.center, style: TextStyle(color: done ? Colors.greenAccent : Colors.orangeAccent, fontSize: 15)),
+                  ),
                 if (busy) const CircularProgressIndicator(color: gold) else if (!done) ...[
                   SizedBox(
                     width: double.infinity,
